@@ -6,25 +6,20 @@
  * Architecture:
  *  • Fixed Canvas (background)  – stays pinned while the page scrolls
  *  • CameraRig              – reads scrollProgress (0-1) and drives camera Z
- *  • Astronaut              – procedural low-poly humanoid + idle float
- *  • Planet                 – Saturn-like sphere + ring system
- *  • AsteroidField          – InstancedMesh of ~120 rocks (high-FPS)
+ *  • IndustrialBuilding     – procedural factory shed with pitched roofline
+ *  • SteelCoil              – stacked torus rings simulating a steel coil roll
+ *  • BoltField              – InstancedMesh of hex bolt shapes (high-FPS)
+ *  • PurlinShapes           – wireframe structural steel section outlines
+ *  • NebulaCloud            – coloured soft particles for colour grading
  *  • StarField              – 3 000 instanced points for depth
- *  • NebulaParticles        – coloured soft particles for colour grading
- *  • EnvSetup               – HDR environment map for reflections (baked)
- *  • MouseTracker           – pointer-parallax that nudges the whole scene
  */
 
-import { useRef, useMemo, useEffect, forwardRef, useImperativeHandle } from 'react'
+import { useRef, useMemo, useEffect } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import {
   Environment,
-  Stars,
-  Float,
-  MeshDistortMaterial,
   Sparkles,
   Trail,
-  useDetectGPU,
 } from '@react-three/drei'
 import * as THREE from 'three'
 
@@ -44,8 +39,8 @@ function CameraRig({ mousePos }) {
   useFrame(() => {
     const p = scrollState.progress          // 0 → 1
 
-    // Camera Z path: 8 → 1.5 over scroll 0→0.5, then stays
-    const targetZ = THREE.MathUtils.lerp(8, 1.8, Math.min(p * 2, 1))
+    // Camera Z path: 8 → 2.2 over scroll 0→0.5, then stays
+    const targetZ = THREE.MathUtils.lerp(8, 2.2, Math.min(p * 2, 1))
     // Camera X: stays 0 until p>0.6, then shifts to -2.5
     const featurePhase = Math.max((p - 0.6) / 0.3, 0)
     const targetX = THREE.MathUtils.lerp(0, -2.5, Math.min(featurePhase, 1))
@@ -65,52 +60,43 @@ function CameraRig({ mousePos }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  ASTRONAUT  (procedural – no external GLTF needed)
-//  Built from primitive shapes → MeshPhysicalMaterial for metallic sheen
+//  INDUSTRIAL BUILDING  (procedural factory shed – no external GLTF needed)
+//  Built from primitive box/ring shapes → MeshPhysicalMaterial for steel sheen
 // ─────────────────────────────────────────────────────────────────────────────
-function Astronaut({ mousePos }) {
-  const groupRef  = useRef()
-  const visorRef  = useRef()
-  const bodyRef   = useRef()
+function IndustrialBuilding({ mousePos }) {
+  const groupRef = useRef()
 
-  // Suit material – white metallic
-  const suitMat = useMemo(() => new THREE.MeshPhysicalMaterial({
-    color: '#e8edf5',
-    metalness: 0.15,
+  // Structural steel – silver metallic
+  const steelMat = useMemo(() => new THREE.MeshPhysicalMaterial({
+    color: '#b0bece',
+    metalness: 0.75,
     roughness: 0.25,
-    clearcoat: 1,
+    clearcoat: 0.5,
     clearcoatRoughness: 0.1,
     envMapIntensity: 1.2,
   }), [])
 
-  // Visor material – tinted glass
-  const visorMat = useMemo(() => new THREE.MeshPhysicalMaterial({
-    color: '#1a2a4a',
-    metalness: 0.1,
-    roughness: 0,
-    transmission: 0.85,
-    thickness: 0.4,
-    ior: 1.5,
-    reflectivity: 1,
-    envMapIntensity: 3,
-    transparent: true,
-    opacity: 0.92,
-  }), [])
-
-  // Joint / detail dark material
-  const jointMat = useMemo(() => new THREE.MeshPhysicalMaterial({
-    color: '#1a1a2e',
-    metalness: 0.8,
-    roughness: 0.2,
-    envMapIntensity: 0.8,
-  }), [])
-
-  // Pack detail
-  const packMat = useMemo(() => new THREE.MeshPhysicalMaterial({
-    color: '#c0cce0',
-    metalness: 0.3,
+  // Colour-coated roof sheet – PPGL blue (iconic industrial colour)
+  const roofMat = useMemo(() => new THREE.MeshPhysicalMaterial({
+    color: '#3a78d4',
+    metalness: 0.5,
     roughness: 0.4,
-    envMapIntensity: 0.6,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.15,
+    envMapIntensity: 0.9,
+  }), [])
+
+  // Wall panel – lighter steel white
+  const wallMat = useMemo(() => new THREE.MeshPhysicalMaterial({
+    color: '#ccd8e6',
+    metalness: 0.3,
+    roughness: 0.5,
+    envMapIntensity: 0.7,
+  }), [])
+
+  // Dark accent for door / openings
+  const darkMat = useMemo(() => new THREE.MeshBasicMaterial({
+    color: '#080818',
   }), [])
 
   useFrame((state) => {
@@ -118,254 +104,172 @@ function Astronaut({ mousePos }) {
     const t = state.clock.elapsedTime
     const p = scrollState.progress
 
-    // Floating idle animation
-    groupRef.current.position.y = Math.sin(t * 0.7) * 0.12
-    groupRef.current.rotation.y = Math.sin(t * 0.3) * 0.15 + mousePos.current.x * 0.1
-    groupRef.current.rotation.x = Math.sin(t * 0.4) * 0.05 + mousePos.current.y * 0.05
+    // Very slow idle rotation – like examining the building
+    groupRef.current.rotation.y = Math.sin(t * 0.18) * 0.12 + mousePos.current.x * 0.08
+    groupRef.current.rotation.x = Math.sin(t * 0.12) * 0.025 + mousePos.current.y * 0.03
 
-    // Phase 1: Scale up as astronaut "flies toward camera"
+    // Phase 1: building scales up slightly as camera zooms in
     const zoomPhase = Math.min(p * 2.5, 1)
-    const targetScale = THREE.MathUtils.lerp(1, 2.4, zoomPhase > 0.8 ? 1 - (zoomPhase - 0.8) * 5 : zoomPhase)
+    const targetScale = THREE.MathUtils.lerp(
+      1,
+      1.6,
+      zoomPhase > 0.8 ? 1 - (zoomPhase - 0.8) * 5 : zoomPhase
+    )
     groupRef.current.scale.setScalar(
-      THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, 0.06)
+      THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, 0.05)
     )
 
-    // Phase 2: Drift to the right in the frame
+    // Phase 2: drift to the right so product cards can appear on the left
     const featureP = Math.max((p - 0.6) / 0.35, 0)
-    const targetXOffset = THREE.MathUtils.lerp(0, 2.2, Math.min(featureP, 1))
-    groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, targetXOffset, 0.05)
-
-    // Visor subtle colour shift
-    if (visorRef.current) {
-      visorRef.current.material.color.setHSL(0.6 + Math.sin(t * 0.2) * 0.05, 0.8, 0.2)
-    }
+    const targetXOffset = THREE.MathUtils.lerp(0, 2.0, Math.min(featureP, 1))
+    groupRef.current.position.x = THREE.MathUtils.lerp(
+      groupRef.current.position.x,
+      targetXOffset,
+      0.05
+    )
   })
 
   return (
-    <group ref={groupRef} position={[0, 0, 0]}>
-      {/* ── Helmet ── */}
-      <mesh castShadow material={suitMat} position={[0, 1.32, 0]}>
-        <sphereGeometry args={[0.42, 32, 32]} />
-      </mesh>
-      {/* Visor */}
-      <mesh ref={visorRef} material={visorMat} position={[0, 1.34, 0.28]}>
-        <sphereGeometry args={[0.3, 32, 32, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
-      </mesh>
-      {/* Helmet ring */}
-      <mesh material={jointMat} position={[0, 0.96, 0]}>
-        <torusGeometry args={[0.28, 0.04, 16, 64]} />
+    <group ref={groupRef} position={[0, -0.25, 0]}>
+
+      {/* ── Foundation / floor slab ── */}
+      <mesh material={steelMat} position={[0, -0.85, 0]} receiveShadow>
+        <boxGeometry args={[4.2, 0.08, 2.7]} />
       </mesh>
 
-      {/* ── Torso ── */}
-      <mesh ref={bodyRef} castShadow material={suitMat} position={[0, 0.45, 0]}>
-        <capsuleGeometry args={[0.28, 0.65, 8, 24]} />
-      </mesh>
-      {/* Chest badge */}
-      <mesh material={jointMat} position={[0, 0.6, 0.3]}>
-        <boxGeometry args={[0.22, 0.15, 0.04]} />
-      </mesh>
-      {/* PLSS Backpack */}
-      <mesh material={packMat} position={[0, 0.42, -0.36]} castShadow>
-        <boxGeometry args={[0.32, 0.55, 0.18]} />
+      {/* ── Front wall ── */}
+      <mesh material={wallMat} position={[0, -0.15, 1.35]} castShadow>
+        <boxGeometry args={[4.2, 1.4, 0.06]} />
       </mesh>
 
-      {/* ── Arms ── */}
-      {/* Left upper arm */}
-      <mesh material={suitMat} position={[-0.45, 0.58, 0]} rotation={[0, 0, 0.5]} castShadow>
-        <capsuleGeometry args={[0.11, 0.35, 6, 16]} />
-      </mesh>
-      {/* Left forearm */}
-      <mesh material={suitMat} position={[-0.75, 0.32, 0.08]} rotation={[0.3, 0, 0.7]} castShadow>
-        <capsuleGeometry args={[0.095, 0.28, 6, 16]} />
-      </mesh>
-      {/* Left glove */}
-      <mesh material={jointMat} position={[-0.93, 0.12, 0.15]}>
-        <sphereGeometry args={[0.12, 16, 16]} />
+      {/* ── Back wall ── */}
+      <mesh material={wallMat} position={[0, -0.15, -1.35]} castShadow>
+        <boxGeometry args={[4.2, 1.4, 0.06]} />
       </mesh>
 
-      {/* Right upper arm */}
-      <mesh material={suitMat} position={[0.45, 0.58, 0]} rotation={[0, 0, -0.5]} castShadow>
-        <capsuleGeometry args={[0.11, 0.35, 6, 16]} />
-      </mesh>
-      {/* Right forearm */}
-      <mesh material={suitMat} position={[0.75, 0.32, 0.08]} rotation={[0.3, 0, -0.7]} castShadow>
-        <capsuleGeometry args={[0.095, 0.28, 6, 16]} />
-      </mesh>
-      {/* Right glove */}
-      <mesh material={jointMat} position={[0.93, 0.12, 0.15]}>
-        <sphereGeometry args={[0.12, 16, 16]} />
+      {/* ── Left wall ── */}
+      <mesh material={wallMat} position={[-2.1, -0.15, 0]} castShadow>
+        <boxGeometry args={[0.06, 1.4, 2.7]} />
       </mesh>
 
-      {/* ── Legs ── */}
-      <mesh material={suitMat} position={[-0.18, -0.22, 0]} castShadow>
-        <capsuleGeometry args={[0.13, 0.44, 6, 16]} />
-      </mesh>
-      <mesh material={suitMat} position={[0.18, -0.22, 0]} castShadow>
-        <capsuleGeometry args={[0.13, 0.44, 6, 16]} />
-      </mesh>
-      {/* Boots */}
-      <mesh material={jointMat} position={[-0.18, -0.58, 0.06]}>
-        <boxGeometry args={[0.2, 0.16, 0.3]} />
-      </mesh>
-      <mesh material={jointMat} position={[0.18, -0.58, 0.06]}>
-        <boxGeometry args={[0.2, 0.16, 0.3]} />
+      {/* ── Right wall ── */}
+      <mesh material={wallMat} position={[2.1, -0.15, 0]} castShadow>
+        <boxGeometry args={[0.06, 1.4, 2.7]} />
       </mesh>
 
-      {/* Suit glow accents */}
-      <pointLight color="#4f8ef7" intensity={0.8} distance={2.5} position={[0, 0.6, 0.5]} />
-      <pointLight color="#8b5cf6" intensity={0.4} distance={1.5} position={[0, 1.3, 0.4]} />
+      {/* ── Left roof panel (angled ~16°) ── */}
+      <mesh material={roofMat} position={[-1.05, 0.72, 0]} rotation={[0, 0, -0.28]} castShadow>
+        <boxGeometry args={[2.2, 0.07, 2.85]} />
+      </mesh>
+
+      {/* ── Right roof panel (angled ~16°) ── */}
+      <mesh material={roofMat} position={[1.05, 0.72, 0]} rotation={[0, 0, 0.28]} castShadow>
+        <boxGeometry args={[2.2, 0.07, 2.85]} />
+      </mesh>
+
+      {/* ── Ridge cap ── */}
+      <mesh material={steelMat} position={[0, 1.02, 0]} castShadow>
+        <boxGeometry args={[0.14, 0.14, 2.9]} />
+      </mesh>
+
+      {/* ── Structural columns – front face ── */}
+      {[-1.8, 0, 1.8].map((x, i) => (
+        <mesh key={`col-front-${i}`} material={steelMat} position={[x, -0.15, 1.35]} castShadow>
+          <boxGeometry args={[0.07, 1.42, 0.07]} />
+        </mesh>
+      ))}
+
+      {/* ── Structural columns – back face ── */}
+      {[-1.8, 0, 1.8].map((x, i) => (
+        <mesh key={`col-back-${i}`} material={steelMat} position={[x, -0.15, -1.35]} castShadow>
+          <boxGeometry args={[0.07, 1.42, 0.07]} />
+        </mesh>
+      ))}
+
+      {/* ── Door opening (front centre) ── */}
+      <mesh material={darkMat} position={[0, -0.37, 1.38]}>
+        <boxGeometry args={[0.65, 0.65, 0.04]} />
+      </mesh>
+
+      {/* ── Eave purlins (horizontal beams at roof edge) ── */}
+      <mesh material={steelMat} position={[-2.1, 0.55, 0]} castShadow>
+        <boxGeometry args={[0.07, 0.07, 2.7]} />
+      </mesh>
+      <mesh material={steelMat} position={[2.1, 0.55, 0]} castShadow>
+        <boxGeometry args={[0.07, 0.07, 2.7]} />
+      </mesh>
+
+      {/* ── Building accent lights ── */}
+      <pointLight color="#4f8ef7" intensity={1.0} distance={4} position={[0, 0.6, 1.0]} />
+      <pointLight color="#22d3ee" intensity={0.5} distance={3} position={[0, 1.1, 0]} />
     </group>
   )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  PLANET  – Saturn-like with procedural ring system
+//  STEEL COIL  – stacked torus rings simulating a rolled steel coil
+//  Replaces the Saturn-like planet
 // ─────────────────────────────────────────────────────────────────────────────
-function Planet() {
-  const groupRef  = useRef()
-  const ringRef   = useRef()
+function SteelCoil() {
+  const groupRef = useRef()
 
-  // Procedural planet texture
-  const planetTexture = useMemo(() => {
-    const size = 512
-    const canvas = document.createElement('canvas')
-    canvas.width = size; canvas.height = size
-    const ctx = canvas.getContext('2d')
-
-    // Base gradient – deep ocean/gas-giant feel
-    const bg = ctx.createLinearGradient(0, 0, size, size)
-    bg.addColorStop(0,    '#0a0f2e')
-    bg.addColorStop(0.25, '#1a1f4e')
-    bg.addColorStop(0.5,  '#0d2060')
-    bg.addColorStop(0.75, '#1a1040')
-    bg.addColorStop(1,    '#060820')
-    ctx.fillStyle = bg
-    ctx.fillRect(0, 0, size, size)
-
-    // Band layers
-    const bands = [
-      { y: 0.15, h: 0.06, color: 'rgba(79,142,247,0.18)' },
-      { y: 0.30, h: 0.04, color: 'rgba(34,211,238,0.12)' },
-      { y: 0.42, h: 0.08, color: 'rgba(139,92,246,0.14)' },
-      { y: 0.58, h: 0.05, color: 'rgba(79,142,247,0.10)' },
-      { y: 0.70, h: 0.07, color: 'rgba(34,211,238,0.09)' },
-      { y: 0.84, h: 0.04, color: 'rgba(139,92,246,0.12)' },
-    ]
-    bands.forEach(b => {
-      ctx.fillStyle = b.color
-      ctx.beginPath()
-      for (let x = 0; x < size; x++) {
-        const wave = Math.sin(x * 0.04) * 8 + Math.sin(x * 0.015) * 15
-        ctx.fillRect(x, (b.y + wave / size) * size, 1, b.h * size)
-      }
-    })
-
-    // Swirl / storm
-    ctx.save()
-    ctx.translate(size * 0.6, size * 0.45)
-    const grd = ctx.createRadialGradient(0,0,0, 0,0, 50)
-    grd.addColorStop(0, 'rgba(255,160,60,0.25)')
-    grd.addColorStop(1, 'rgba(255,160,60,0)')
-    ctx.fillStyle = grd
-    ctx.beginPath(); ctx.arc(0,0,50,0, Math.PI*2); ctx.fill()
-    ctx.restore()
-
-    return new THREE.CanvasTexture(canvas)
-  }, [])
-
-  // Ring texture
-  const ringTexture = useMemo(() => {
-    const size = 512
-    const canvas = document.createElement('canvas')
-    canvas.width = size; canvas.height = 1
-    const ctx = canvas.getContext('2d')
-    const grd = ctx.createLinearGradient(0,0,size,0)
-    grd.addColorStop(0,    'rgba(79,142,247,0)')
-    grd.addColorStop(0.15, 'rgba(79,142,247,0.5)')
-    grd.addColorStop(0.3,  'rgba(255,255,255,0.25)')
-    grd.addColorStop(0.45, 'rgba(139,92,246,0.6)')
-    grd.addColorStop(0.6,  'rgba(34,211,238,0.3)')
-    grd.addColorStop(0.75, 'rgba(79,142,247,0.4)')
-    grd.addColorStop(0.9,  'rgba(255,255,255,0.1)')
-    grd.addColorStop(1,    'rgba(79,142,247,0)')
-    ctx.fillStyle = grd
-    ctx.fillRect(0,0,size,1)
-    return new THREE.CanvasTexture(canvas)
-  }, [])
-
-  const planetMat = useMemo(() => new THREE.MeshPhysicalMaterial({
-    map: planetTexture,
-    metalness: 0.05,
-    roughness: 0.8,
-    envMapIntensity: 0.5,
-  }), [planetTexture])
-
-  const ringMat = useMemo(() => new THREE.MeshBasicMaterial({
-    map: ringTexture,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.7,
-    depthWrite: false,
-  }), [ringTexture])
+  const coilMat = useMemo(() => new THREE.MeshPhysicalMaterial({
+    color: '#9ab0c8',
+    metalness: 0.88,
+    roughness: 0.12,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 1.8,
+  }), [])
 
   useFrame((state) => {
     if (!groupRef.current) return
     const t = state.clock.elapsedTime
     const p = scrollState.progress
 
-    groupRef.current.rotation.y += 0.001
-    groupRef.current.rotation.x = Math.sin(t * 0.1) * 0.05
+    groupRef.current.rotation.y += 0.004
+    groupRef.current.rotation.x = Math.sin(t * 0.08) * 0.06
 
     // Drift away as user scrolls past hero
     const drift = Math.min(p * 2.5, 1)
-    groupRef.current.position.x = THREE.MathUtils.lerp(-3, -7, drift)
-    groupRef.current.position.y = THREE.MathUtils.lerp(-0.5, -2, drift)
-    groupRef.current.position.z = THREE.MathUtils.lerp(-4, -12, drift)
-    groupRef.current.scale.setScalar(THREE.MathUtils.lerp(1, 0.3, drift))
+    groupRef.current.position.x = THREE.MathUtils.lerp(-3.5, -8, drift)
+    groupRef.current.position.y = THREE.MathUtils.lerp(-0.5, -2.5, drift)
+    groupRef.current.position.z = THREE.MathUtils.lerp(-4, -14, drift)
+    groupRef.current.scale.setScalar(THREE.MathUtils.lerp(1, 0.25, drift))
   })
 
+  // 10 torus rings stacked to simulate a steel coil
+  const rings = useMemo(() =>
+    Array.from({ length: 10 }, (_, i) => ({
+      y: (i - 4.5) * 0.22,
+      radius: 1.1 + i * 0.008,
+    }))
+  , [])
+
   return (
-    <group ref={groupRef} position={[-3, -0.5, -4]}>
-      {/* Planet body */}
-      <mesh material={planetMat} castShadow>
-        <sphereGeometry args={[1.6, 64, 64]} />
-      </mesh>
-      {/* Atmosphere glow */}
-      <mesh>
-        <sphereGeometry args={[1.72, 32, 32]} />
-        <meshBasicMaterial color="#4f8ef7" transparent opacity={0.06} side={THREE.BackSide} />
-      </mesh>
-      {/* Ring system */}
-      <mesh ref={ringRef} material={ringMat} rotation={[Math.PI / 2.2, 0, 0.3]}>
-        <ringGeometry args={[2.1, 3.8, 128]} />
-      </mesh>
-      <mesh material={ringMat} rotation={[Math.PI / 2.2, 0, 0.3]}>
-        <ringGeometry args={[1.9, 2.05, 128]} />
-      </mesh>
-      {/* Moons */}
-      <group rotation={[0.3, 0, 0]}>
-        <mesh position={[4.5, 0, 0]}>
-          <sphereGeometry args={[0.18, 16, 16]} />
-          <meshPhysicalMaterial color="#8090b0" roughness={0.9} metalness={0.1} />
+    <group ref={groupRef} position={[-3.5, -0.5, -4]}>
+      {rings.map((r, i) => (
+        <mesh key={i} material={coilMat} position={[0, r.y, 0]} castShadow>
+          <torusGeometry args={[r.radius, 0.09, 12, 80]} />
         </mesh>
-        <mesh position={[-3.8, 0.4, 1]}>
-          <sphereGeometry args={[0.1, 16, 16]} />
-          <meshPhysicalMaterial color="#6070a0" roughness={0.95} />
-        </mesh>
-      </group>
-      <pointLight color="#4f8ef7" intensity={1.5} distance={8} />
+      ))}
+      {/* Inner core cylinder */}
+      <mesh material={coilMat} castShadow>
+        <cylinderGeometry args={[0.32, 0.32, 2.0, 24]} />
+      </mesh>
+      <pointLight color="#a0c0e0" intensity={1.2} distance={10} />
     </group>
   )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  ASTEROID FIELD  – InstancedMesh for high FPS (120 rocks)
+//  BOLT FIELD  – InstancedMesh of hex-bolt cylinder shapes (high FPS)
+//  Replaces the asteroid field
 // ─────────────────────────────────────────────────────────────────────────────
-function AsteroidField() {
+function BoltField() {
   const meshRef = useRef()
-  const COUNT   = 120
+  const COUNT   = 90
 
-  // Generate random positions / rotations / scales once
   const { positions, rotations, scales, speeds } = useMemo(() => {
     const positions = []; const rotations = []; const scales = []; const speeds = []
     for (let i = 0; i < COUNT; i++) {
@@ -378,13 +282,12 @@ function AsteroidField() {
         r * Math.sin(phi) * Math.sin(theta) - 5
       )
       rotations.push(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI)
-      scales.push(0.04 + Math.random() * 0.18)
-      speeds.push({ rot: (Math.random() - 0.5) * 0.008, drift: Math.random() * 0.002 })
+      scales.push(0.05 + Math.random() * 0.14)
+      speeds.push({ rot: (Math.random() - 0.5) * 0.007, drift: Math.random() * 0.002 })
     }
     return { positions, rotations, scales, speeds }
   }, [])
 
-  // Build instancedMesh matrix
   useEffect(() => {
     if (!meshRef.current) return
     const mat4 = new THREE.Matrix4()
@@ -401,7 +304,7 @@ function AsteroidField() {
     meshRef.current.instanceMatrix.needsUpdate = true
   }, [positions, rotations, scales])
 
-  useFrame((state) => {
+  useFrame(() => {
     if (!meshRef.current) return
     const p = scrollState.progress
     const mat4 = new THREE.Matrix4()
@@ -414,13 +317,11 @@ function AsteroidField() {
       meshRef.current.getMatrixAt(i, mat4)
       mat4.decompose(pos, quat, scl)
 
-      // Slow drift + rotation
       euler.setFromQuaternion(quat)
       euler.y += speeds[i].rot
       euler.x += speeds[i].rot * 0.6
 
-      // Drift past camera as user scrolls
-      pos.z += speeds[i].drift + p * 0.015
+      pos.z += speeds[i].drift + p * 0.012
       if (pos.z > 5) pos.z = -18
 
       quat.setFromEuler(euler)
@@ -431,23 +332,25 @@ function AsteroidField() {
   })
 
   const mat = useMemo(() => new THREE.MeshPhysicalMaterial({
-    color: '#1a1a2a',
-    metalness: 0.6,
-    roughness: 0.7,
-    envMapIntensity: 0.8,
+    color: '#3a4a5a',
+    metalness: 0.92,
+    roughness: 0.18,
+    envMapIntensity: 1.3,
   }), [])
 
   return (
     <instancedMesh ref={meshRef} args={[null, null, COUNT]} castShadow material={mat}>
-      <dodecahedronGeometry args={[1, 0]} />
+      {/* 6-sided cylinder → hex bolt shape */}
+      <cylinderGeometry args={[0.5, 0.5, 1.4, 6]} />
     </instancedMesh>
   )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  FLOATING GEOMETRIC SHAPES  – large wireframe outlines for depth
+//  PURLIN SHAPES  – wireframe structural steel section outlines
+//  Replaces the geometric wireframe shapes
 // ─────────────────────────────────────────────────────────────────────────────
-function GeometricShapes() {
+function PurlinShapes() {
   const shapes = useRef([])
 
   useFrame((state) => {
@@ -455,25 +358,25 @@ function GeometricShapes() {
     const p = scrollState.progress
     shapes.current.forEach((mesh, i) => {
       if (!mesh) return
-      mesh.rotation.x = t * (0.06 + i * 0.02)
-      mesh.rotation.y = t * (0.04 + i * 0.015)
-      // Drift on scroll
+      mesh.rotation.x = t * (0.05 + i * 0.015)
+      mesh.rotation.y = t * (0.035 + i * 0.012)
       mesh.position.z = Math.sin(t * 0.1 + i) - p * 3
     })
   })
 
   const edgeMat = useMemo(() => new THREE.MeshBasicMaterial({
-    color: '#4f8ef7',
+    color: '#3a6fd4',
     wireframe: true,
     transparent: true,
-    opacity: 0.12,
+    opacity: 0.18,
   }), [])
 
+  // Mix of C-purlin approximations (tall thin boxes) and hollow octahedrons
   const data = [
-    { pos: [-5.5, 1.5, -3],  geo: <octahedronGeometry args={[1.2, 0]} />,  scale: 1 },
-    { pos: [4.5, -1.0, -5],  geo: <icosahedronGeometry args={[0.9, 0]} />, scale: 1 },
-    { pos: [2.0, 2.2, -8],   geo: <tetrahedronGeometry args={[1.4, 0]} />, scale: 1 },
-    { pos: [-3.5, -2.5, -6], geo: <octahedronGeometry args={[0.7, 1]} />,  scale: 1 },
+    { pos: [-5.5, 1.5, -3],  geo: <boxGeometry args={[0.12, 1.8, 0.7]} /> },
+    { pos: [4.5, -1.0, -5],  geo: <boxGeometry args={[1.8, 0.12, 0.7]} /> },
+    { pos: [2.0, 2.2, -8],   geo: <octahedronGeometry args={[1.1, 0]} />  },
+    { pos: [-3.5, -2.5, -6], geo: <boxGeometry args={[0.12, 1.4, 0.6]} /> },
   ]
 
   return (
@@ -493,7 +396,7 @@ function GeometricShapes() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  NEBULA / GLOW PARTICLES  – soft coloured clouds
+//  NEBULA / GLOW PARTICLES  – soft coloured clouds (unchanged)
 // ─────────────────────────────────────────────────────────────────────────────
 function NebulaCloud({ position, color, size }) {
   const meshRef = useRef()
@@ -510,23 +413,25 @@ function NebulaCloud({ position, color, size }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  COMET TRAIL  – single comet streaking through
+//  STEEL BEAM STREAK  – a metallic beam streaking across the scene
+//  Replaces the comet trail
 // ─────────────────────────────────────────────────────────────────────────────
-function Comet() {
+function SteelBeam() {
   const ref = useRef()
   const start = useMemo(() => new THREE.Vector3(-12, 4, -10), [])
+  const end   = useMemo(() => new THREE.Vector3(8, -3, 2), [])
 
   useFrame((state) => {
     if (!ref.current) return
-    const t = (state.clock.elapsedTime * 0.3) % 1
-    ref.current.position.lerpVectors(start, new THREE.Vector3(8, -3, 2), t)
+    const t = (state.clock.elapsedTime * 0.22) % 1
+    ref.current.position.lerpVectors(start, end, t)
   })
 
   return (
-    <Trail width={0.05} length={8} color="#22d3ee" attenuation={t => t * t}>
+    <Trail width={0.06} length={7} color="#a0b8d0" attenuation={t => t * t}>
       <mesh ref={ref}>
-        <sphereGeometry args={[0.06, 8, 8]} />
-        <meshBasicMaterial color="#ffffff" />
+        <boxGeometry args={[0.14, 0.1, 0.35]} />
+        <meshPhysicalMaterial color="#c8d8e8" metalness={0.92} roughness={0.08} />
       </mesh>
     </Trail>
   )
@@ -541,43 +446,35 @@ function SceneContents({ mousePos }) {
       {/* ── Environment (baked HDR for reflections) ── */}
       <Environment preset="city" />
 
-      {/* ── Lighting ── */}
-      <ambientLight intensity={0.15} />
+      {/* ── Lighting – brighter for white background ── */}
+      <ambientLight intensity={0.6} />
       <directionalLight
         position={[5, 8, 3]}
-        intensity={1.2}
-        color="#a0c0ff"
+        intensity={1.8}
+        color="#ffffff"
         castShadow
         shadow-mapSize={[1024, 1024]}
       />
-      <directionalLight position={[-5, -3, -5]} intensity={0.4} color="#8b5cf6" />
-      <pointLight position={[0, 5, 5]} color="#4f8ef7" intensity={0.6} distance={20} />
+      <directionalLight position={[-5, -3, -5]} intensity={0.6} color="#dde8ff" />
+      <pointLight position={[0, 5, 5]} color="#4f8ef7" intensity={0.8} distance={20} />
 
-      {/* ── Stars ── */}
-      <Stars radius={80} depth={50} count={3000} factor={4} saturation={0.5} fade speed={0.5} />
+      {/* ── Purlin wireframe outlines ── */}
+      <PurlinShapes />
 
-      {/* ── Nebula clouds ── */}
-      <NebulaCloud position={[-6, 2, -8]}  color="#4f8ef7" size={5} />
-      <NebulaCloud position={[5, -1, -10]} color="#8b5cf6" size={6} />
-      <NebulaCloud position={[0, 3, -14]}  color="#22d3ee" size={8} />
+      {/* ── Bolt field (instanced – high FPS) ── */}
+      <BoltField />
 
-      {/* ── Geometric outlines ── */}
-      <GeometricShapes />
+      {/* ── Sparkles (metal dust particles – dark for white bg) ── */}
+      <Sparkles count={120} size={0.8} scale={[20, 10, 15]} speed={0.2} color="#6080a8" opacity={0.4} />
 
-      {/* ── Asteroid field (instanced) ── */}
-      <AsteroidField />
+      {/* ── Steel beam streak ── */}
+      <SteelBeam />
 
-      {/* ── Sparkles (dust particles) ── */}
-      <Sparkles count={200} size={1.2} scale={[20, 10, 15]} speed={0.3} color="#a0c8ff" opacity={0.6} />
+      {/* ── Steel coil ── */}
+      <SteelCoil />
 
-      {/* ── Comet ── */}
-      <Comet />
-
-      {/* ── Planet (Saturn-like) ── */}
-      <Planet />
-
-      {/* ── Astronaut ── */}
-      <Astronaut mousePos={mousePos} />
+      {/* ── Industrial Building ── */}
+      <IndustrialBuilding mousePos={mousePos} />
 
       {/* ── Camera Rig (no DOM element) ── */}
       <CameraRig mousePos={mousePos} />
@@ -596,7 +493,7 @@ export default function Experience({ mousePos }) {
         position: 'fixed',
         inset: 0,
         zIndex: 0,
-        background: 'radial-gradient(ellipse at 30% 40%, #0d0d2e 0%, #020208 60%)',
+        background: 'radial-gradient(ellipse at 35% 40%, #e8eef8 0%, #f5f7fc 55%, #ffffff 100%)',
       }}
     >
       <Canvas

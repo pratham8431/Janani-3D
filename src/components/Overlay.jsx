@@ -1,27 +1,17 @@
 /**
- * Overlay.jsx
- * ─────────────────────────────────────────────────────────────────────────────
- * Full HTML/CSS layer that sits on top of the fixed Three.js Canvas.
- * All sections use sticky positioning synced to scroll phases so text is
- * always layered perfectly in front of the 3D scene.
- *
- * Sections
- *  1. Navbar        – sticky, blurs on scroll
- *  2. Hero          – "Start with AI" full-viewport header
- *  3. Transition    – pull-quote that appears during zoom phase
- *  4. Features      – Constraint / Keyframe / Style capability cards
- *  5. Testimonials  – social proof strip
- *  6. CTA           – call-to-action footer band
+ * Overlay.jsx  –  Light / White Theme
  */
 
 import { useEffect, useRef, useState } from 'react'
+import HeroScene from './HeroScene'
 
-// ─── Badge component ──────────────────────────────────────────────────────────
+// ─── Badge ────────────────────────────────────────────────────────────────────
 function Badge({ children, color = 'blue' }) {
   const colors = {
-    blue:   'bg-blue-500/10 border-blue-500/30 text-blue-300',
-    violet: 'bg-violet-500/10 border-violet-500/30 text-violet-300',
-    cyan:   'bg-cyan-500/10 border-cyan-500/30 text-cyan-300',
+    blue:   'bg-blue-50 border-blue-200 text-blue-600',
+    violet: 'bg-violet-50 border-violet-200 text-violet-600',
+    cyan:   'bg-cyan-50 border-cyan-200 text-cyan-600',
+    amber:  'bg-amber-50 border-amber-200 text-amber-600',
   }
   return (
     <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${colors[color]}`}>
@@ -30,111 +20,170 @@ function Badge({ children, color = 'blue' }) {
   )
 }
 
-// ─── Feature card ─────────────────────────────────────────────────────────────
-function FeatureCard({ icon, title, description, tag, color, delay = 0 }) {
+// ─── Product Card ─────────────────────────────────────────────────────────────
+function ProductCard({ number, title, isKeyProduct, shortDesc, variants, fullDesc, specs, applications, availableFrom, color = 'blue', delay = 0 }) {
   const ref = useRef()
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
     const obs = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) setVisible(true)
-    }, { threshold: 0.15 })
+    }, { threshold: 0.08 })
     if (ref.current) obs.observe(ref.current)
     return () => obs.disconnect()
   }, [])
 
-  const glows = {
-    blue:   'hover:shadow-[0_0_0_1px_rgba(79,142,247,0.4),0_0_30px_rgba(79,142,247,0.15)]',
-    violet: 'hover:shadow-[0_0_0_1px_rgba(139,92,246,0.4),0_0_30px_rgba(139,92,246,0.15)]',
-    cyan:   'hover:shadow-[0_0_0_1px_rgba(34,211,238,0.4),0_0_30px_rgba(34,211,238,0.15)]',
+  const borderGlow = {
+    blue:   'hover:shadow-[0_0_0_1.5px_rgba(79,142,247,0.4),0_8px_40px_rgba(79,142,247,0.1)]',
+    violet: 'hover:shadow-[0_0_0_1.5px_rgba(139,92,246,0.4),0_8px_40px_rgba(139,92,246,0.1)]',
+    cyan:   'hover:shadow-[0_0_0_1.5px_rgba(34,211,238,0.4),0_8px_40px_rgba(34,211,238,0.1)]',
   }
 
-  const iconBg = {
-    blue:   'bg-blue-500/15 text-blue-300',
-    violet: 'bg-violet-500/15 text-violet-300',
-    cyan:   'bg-cyan-500/15 text-cyan-300',
+  const accentFrom = {
+    blue:   'from-blue-400',
+    violet: 'from-violet-400',
+    cyan:   'from-cyan-400',
+  }
+
+  const numColor = {
+    blue:   'text-blue-400/30',
+    violet: 'text-violet-400/30',
+    cyan:   'text-cyan-400/30',
+  }
+
+  const dotColor = {
+    blue:   'text-blue-400',
+    violet: 'text-violet-400',
+    cyan:   'text-cyan-400',
   }
 
   return (
     <div
       ref={ref}
       className={`
-        relative rounded-2xl p-6
-        bg-[rgba(5,5,20,0.65)]
-        border border-white/[0.07]
-        backdrop-blur-2xl
+        relative rounded-2xl overflow-hidden
+        bg-white border border-slate-200
+        shadow-sm
         transition-all duration-700 ease-out
-        ${glows[color]}
-        ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}
+        flex flex-col
+        ${borderGlow[color]}
+        ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}
       `}
       style={{ transitionDelay: `${delay}ms` }}
     >
-      {/* Top-left corner accent */}
-      <div className={`absolute top-0 left-0 w-12 h-12 rounded-tl-2xl overflow-hidden opacity-40`}>
-        <div className={`w-full h-full bg-gradient-to-br ${
-          color === 'blue'   ? 'from-blue-500'   :
-          color === 'violet' ? 'from-violet-500' :
-                               'from-cyan-500'
-        } to-transparent opacity-30`} />
+      {/* Corner accent */}
+      <div className="absolute top-0 left-0 w-16 h-16 overflow-hidden">
+        <div className={`w-full h-full bg-gradient-to-br ${accentFrom[color]} to-transparent opacity-10`} />
       </div>
 
-      {/* Icon */}
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-xl mb-4 ${iconBg[color]}`}>
-        {icon}
+      {/* ── Card Header ── */}
+      <div className="p-6 border-b border-slate-100">
+        <div className="flex items-start justify-between mb-4">
+          <span className={`font-black font-sora text-6xl leading-none select-none ${numColor[color]}`}>
+            {number}
+          </span>
+          <div className="flex gap-2 flex-wrap justify-end mt-1">
+            {isKeyProduct && <Badge color="amber">★ Key Product</Badge>}
+            <Badge color={color}>{color === 'blue' ? 'Roofing Sheet' : color === 'violet' ? 'Structural Steel' : 'Specialty Sheet'}</Badge>
+          </div>
+        </div>
+
+        <h3 className="text-lg font-bold text-slate-900 font-sora leading-snug mb-2">
+          {title}
+        </h3>
+        <p className="text-sm text-slate-500 font-inter leading-relaxed">
+          {shortDesc}
+        </p>
+
+        {variants && variants.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {variants.map(v => (
+              <span key={v} className="px-2.5 py-0.5 text-xs rounded-lg border border-slate-200 text-slate-500 font-inter bg-slate-50">
+                {v}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Tag */}
-      <Badge color={color}>{tag}</Badge>
+      {/* ── Card Body ── */}
+      <div className="p-6 flex flex-col flex-1">
+        <p className="text-sm text-slate-600 font-inter leading-relaxed mb-5">
+          {fullDesc}
+        </p>
 
-      {/* Title */}
-      <h3 className="mt-3 mb-2 text-xl font-bold text-white font-sora leading-tight">
-        {title}
-      </h3>
+        <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2.5 font-sora">
+          Key Specifications
+        </p>
+        <ul className="space-y-1.5 mb-5">
+          {specs.map((s, i) => (
+            <li key={i} className="text-xs text-slate-500 font-inter flex gap-2 leading-snug">
+              <span className={`mt-0.5 flex-shrink-0 font-bold ${dotColor[color]}`}>·</span>
+              <span>{s}</span>
+            </li>
+          ))}
+        </ul>
 
-      {/* Description */}
-      <p className="text-sm text-white/50 font-inter leading-relaxed">
-        {description}
-      </p>
+        <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2.5 font-sora">
+          Applications
+        </p>
+        <div className="flex flex-wrap gap-1.5 mb-5">
+          {applications.map(a => (
+            <span key={a} className="px-2 py-0.5 text-[11px] rounded-md bg-slate-100 text-slate-500 font-inter border border-slate-200">
+              {a}
+            </span>
+          ))}
+        </div>
 
-      {/* Bottom gradient line */}
-      <div className={`absolute bottom-0 left-6 right-6 h-px bg-gradient-to-r from-transparent via-${
-        color === 'blue' ? 'blue' : color === 'violet' ? 'violet' : 'cyan'
-      }-500/30 to-transparent`} />
+        {availableFrom && (
+          <p className="text-xs text-slate-400 font-inter mb-5">
+            Available from:{' '}
+            <span className="text-slate-600 font-medium">{availableFrom.join(' · ')}</span>
+          </p>
+        )}
+
+        <div className="flex-1" />
+
+        <div className="flex gap-2 pt-4 border-t border-slate-100">
+          <a
+            href="#"
+            className="flex-1 text-center py-2.5 rounded-xl text-xs font-semibold font-sora text-slate-600 border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all"
+          >
+            View Specs
+          </a>
+          <a
+            href="#"
+            className="flex-1 text-center py-2.5 rounded-xl text-xs font-bold font-sora text-white flex items-center justify-center gap-1.5"
+            style={{ background: 'linear-gradient(135deg, #4f8ef7, #8b5cf6)' }}
+          >
+            Get a Quote
+            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+            </svg>
+          </a>
+        </div>
+      </div>
     </div>
   )
 }
 
-// ─── Stat pill ────────────────────────────────────────────────────────────────
-function StatPill({ value, label }) {
+// ─── FAQ Item ─────────────────────────────────────────────────────────────────
+function FAQItem({ question, answer, isOpen, onToggle }) {
   return (
-    <div className="flex flex-col items-center gap-1">
-      <span className="text-3xl font-black font-sora gradient-text-blue">{value}</span>
-      <span className="text-xs text-white/40 font-inter uppercase tracking-widest">{label}</span>
-    </div>
-  )
-}
-
-// ─── Testimonial card ─────────────────────────────────────────────────────────
-function TestimonialCard({ text, name, role, avatar }) {
-  return (
-    <div className="glass-dark rounded-2xl p-5 border border-white/[0.06] min-w-[260px] max-w-[300px] flex-shrink-0">
-      {/* Stars */}
-      <div className="flex gap-0.5 mb-3">
-        {[...Array(5)].map((_, i) => (
-          <svg key={i} className="w-3.5 h-3.5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-          </svg>
-        ))}
-      </div>
-      <p className="text-sm text-white/70 font-inter leading-relaxed mb-4">"{text}"</p>
-      <div className="flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-violet-500 flex items-center justify-center text-xs font-bold text-white">
-          {avatar}
-        </div>
-        <div>
-          <p className="text-xs font-semibold text-white font-sora">{name}</p>
-          <p className="text-xs text-white/40 font-inter">{role}</p>
-        </div>
+    <div className="border-b border-slate-100">
+      <button
+        onClick={onToggle}
+        className="w-full flex items-center justify-between py-5 text-left gap-6 group"
+      >
+        <span className="text-slate-700 group-hover:text-slate-900 font-sora font-semibold text-sm leading-snug transition-colors">
+          {question}
+        </span>
+        <span className={`text-blue-400 text-2xl font-light flex-shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-45' : ''}`}>
+          +
+        </span>
+      </button>
+      <div className={`overflow-hidden transition-all duration-300 ease-out ${isOpen ? 'max-h-60 pb-5' : 'max-h-0'}`}>
+        <p className="text-sm text-slate-500 font-inter leading-relaxed">{answer}</p>
       </div>
     </div>
   )
@@ -152,8 +201,8 @@ function Navbar({ scrolled }) {
         px-6 md:px-10 h-16
         transition-all duration-500
         ${scrolled
-          ? 'bg-[rgba(2,2,8,0.85)] backdrop-blur-xl border-b border-white/[0.06]'
-          : 'bg-transparent'
+          ? 'bg-white/92 backdrop-blur-xl border-b border-slate-200 shadow-sm'
+          : 'bg-white/60 backdrop-blur-md'
         }
       `}
     >
@@ -161,19 +210,24 @@ function Navbar({ scrolled }) {
       <div className="flex items-center gap-2.5">
         <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center">
           <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3 10.5L12 3l9 7.5" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 9.5V20h14V9.5" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 20v-5h6v5" />
           </svg>
         </div>
-        <span className="font-black text-lg text-white font-sora tracking-tight">Janani</span>
+        <div className="flex flex-col leading-none">
+          <span className="font-black text-base text-slate-900 font-sora tracking-tight">JANANI</span>
+          <span className="text-[9px] text-slate-400 font-inter tracking-widest uppercase">Industries</span>
+        </div>
       </div>
 
       {/* Center links */}
       <div className="hidden md:flex items-center gap-1">
-        {['Templates', 'AI', 'Pricing', 'Docs'].map(link => (
+        {['Products', 'About', 'Partners', 'Contact'].map(link => (
           <a
             key={link}
             href="#"
-            className="px-4 py-2 text-sm text-white/60 hover:text-white rounded-lg hover:bg-white/[0.06] transition-all duration-200 font-inter"
+            className="px-4 py-2 text-sm text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-all duration-200 font-inter"
           >
             {link}
           </a>
@@ -181,125 +235,108 @@ function Navbar({ scrolled }) {
       </div>
 
       {/* CTA */}
-      <div className="flex items-center gap-3">
-        <a href="#" className="hidden md:block text-sm text-white/60 hover:text-white font-inter transition-colors">
-          Sign in
-        </a>
-        <a
-          href="#"
-          className="relative inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold font-sora text-white overflow-hidden group"
-          style={{ background: 'linear-gradient(135deg, #4f8ef7 0%, #8b5cf6 100%)' }}
-        >
-          <span className="relative z-10">Get started</span>
-          <svg className="w-3.5 h-3.5 relative z-10 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-          </svg>
-          <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-10 transition-opacity" />
-        </a>
-      </div>
+      <a
+        href="#"
+        className="relative inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold font-sora text-white overflow-hidden group"
+        style={{ background: 'linear-gradient(135deg, #4f8ef7 0%, #8b5cf6 100%)' }}
+      >
+        <span className="relative z-10">Get a Quote</span>
+        <svg className="w-3.5 h-3.5 relative z-10 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+        </svg>
+        <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-10 transition-opacity" />
+      </a>
     </nav>
   )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  HERO SECTION  (Phase 1 – scroll 0-40%)
+//  HERO SECTION
 // ─────────────────────────────────────────────────────────────────────────────
 function HeroSection() {
-  const ref = useRef()
   return (
     <section
-      ref={ref}
-      className="relative h-screen flex flex-col items-center justify-center text-center px-6"
+      className="relative h-screen flex flex-col items-center justify-center text-center px-6 overflow-hidden"
       style={{ zIndex: 10 }}
     >
-      {/* Eyebrow badge */}
-      <div className="mb-6 opacity-0 animate-[fadeUp_0.8s_0.2s_ease_forwards]">
-        <Badge color="blue">
-          <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-          AI-Powered Design Platform
-        </Badge>
+      {/* ── 3D orbiting objects behind text ────────────────────────────────── */}
+      <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 0 }}>
+        <HeroScene />
       </div>
 
-      {/* Main headline */}
-      <h1
-        className="font-sora font-black text-white leading-[1.05] mb-6 opacity-0 animate-[fadeUp_0.8s_0.4s_ease_forwards]"
-        style={{ fontSize: 'clamp(3rem, 8vw, 7rem)' }}
-      >
-        Start with{' '}
-        <span
-          style={{
-            background: 'linear-gradient(135deg, #4f8ef7 0%, #8b5cf6 50%, #22d3ee 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-          }}
-        >
-          AI
-        </span>
-        <br />
-        Ship with{' '}
-        <span className="relative">
-          confidence
-          <svg className="absolute -bottom-2 left-0 w-full" viewBox="0 0 300 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M2 9 Q75 3 150 8 Q225 13 298 6" stroke="url(#underline-grad)" strokeWidth="2.5" strokeLinecap="round"/>
-            <defs>
-              <linearGradient id="underline-grad" x1="0" y1="0" x2="300" y2="0">
-                <stop offset="0%" stopColor="#4f8ef7" />
-                <stop offset="100%" stopColor="#8b5cf6" />
-              </linearGradient>
-            </defs>
-          </svg>
-        </span>
-      </h1>
+      {/* ── Text content ───────────────────────────────────────────────────── */}
+      <div className="relative flex flex-col items-center" style={{ zIndex: 2 }}>
+        {/* Eyebrow */}
+        <div className="mb-6 opacity-0 animate-[fadeUp_0.8s_0.2s_ease_forwards]">
+          <div className="inline-flex items-center gap-2 flex-wrap justify-center">
+            <Badge color="blue">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+              Roofing Sheet Supplier in Gujarat
+            </Badge>
+            <span className="hidden sm:flex items-center gap-2 text-xs text-slate-400 font-inter">
+              <span>·</span> PPGL/PPGI
+              <span>·</span> Purlins
+              <span>·</span> Deck Sheets
+            </span>
+          </div>
+        </div>
 
-      {/* Sub-copy */}
-      <p
-        className="max-w-xl text-lg text-white/50 font-inter leading-relaxed mb-10 opacity-0 animate-[fadeUp_0.8s_0.6s_ease_forwards]"
-      >
-        Design, prototype and ship production-ready interfaces — with an AI that
-        understands layout, motion, and your brand constraints.
-      </p>
-
-      {/* CTAs */}
-      <div className="flex flex-col sm:flex-row gap-3 opacity-0 animate-[fadeUp_0.8s_0.8s_ease_forwards]">
-        <a
-          href="#"
-          className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl text-sm font-bold font-sora text-white"
-          style={{ background: 'linear-gradient(135deg, #4f8ef7, #8b5cf6)' }}
+        {/* H1 */}
+        <h1
+          className="font-sora font-black text-slate-900 leading-[1.05] mb-6 opacity-0 animate-[fadeUp_0.8s_0.4s_ease_forwards] max-w-4xl"
+          style={{ fontSize: 'clamp(1.6rem, 4.5vw, 3.8rem)' }}
         >
-          Start building free
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-          </svg>
-        </a>
-        <a
-          href="#"
-          className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl text-sm font-semibold font-sora text-white/80 border border-white/[0.12] hover:border-white/25 hover:bg-white/[0.04] transition-all duration-200"
-        >
-          <svg className="w-4 h-4 text-blue-400" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-          Watch demo
-        </a>
-      </div>
-
-      {/* Trusted-by strip */}
-      <p className="mt-12 text-xs text-white/25 font-inter tracking-widest uppercase opacity-0 animate-[fadeUp_0.8s_1.0s_ease_forwards]">
-        Trusted by teams at
-      </p>
-      <div className="mt-4 flex items-center gap-8 opacity-0 animate-[fadeUp_0.8s_1.1s_ease_forwards]">
-        {['Vercel', 'Linear', 'Notion', 'Figma', 'Stripe'].map(brand => (
-          <span key={brand} className="text-sm font-bold font-sora text-white/20 hover:text-white/40 transition-colors cursor-default">
-            {brand}
+          Industrial Roofing Sheets &{' '}
+          <span
+            style={{
+              background: 'linear-gradient(135deg, #4f8ef7 0%, #8b5cf6 50%, #22d3ee 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text',
+            }}
+          >
+            Hardware Supplier
           </span>
-        ))}
+          {' '}in Gujarat
+        </h1>
+
+        {/* Subtext */}
+        <p className="max-w-2xl text-base text-slate-500 font-inter leading-relaxed mb-10 opacity-0 animate-[fadeUp_0.8s_0.6s_ease_forwards]">
+          Janani Industries supplies PPGL/PPGI roofing sheets, C&amp;Z purlins, deck sheets,
+          UPVC, polycarbonate/FRP sheets, turbo ventilators, SDS fasteners and roofing
+          accessories across Ankleshwar, Bharuch, Surat, Vapi and all over India. Get fast
+          quotations for industrial, commercial and residential projects.
+        </p>
+
+        {/* CTAs */}
+        <div className="flex flex-col sm:flex-row gap-3 opacity-0 animate-[fadeUp_0.8s_0.8s_ease_forwards]">
+          <a
+            href="#products"
+            className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl text-sm font-bold font-sora text-slate-700 border border-slate-300 hover:border-slate-400 hover:bg-slate-50 transition-all duration-200"
+          >
+            <svg className="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5M9 20v-5h6v5" />
+            </svg>
+            Explore Products
+          </a>
+          <a
+            href="#contact"
+            className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl text-sm font-bold font-sora text-white"
+            style={{ background: 'linear-gradient(135deg, #4f8ef7, #8b5cf6)' }}
+          >
+            Get a Quote
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+            </svg>
+          </a>
+        </div>
       </div>
 
-      {/* Scroll indicator */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-0 animate-[fadeUp_0.8s_1.4s_ease_forwards]">
-        <span className="text-xs text-white/25 font-inter tracking-widest uppercase">Scroll to explore</span>
-        <div className="w-5 h-8 rounded-full border border-white/20 flex items-start justify-center p-1.5">
-          <div className="w-1 h-1.5 bg-white/40 rounded-full animate-bounce" />
+      {/* Scroll hint */}
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-0 animate-[fadeUp_0.8s_1.2s_ease_forwards]" style={{ zIndex: 2 }}>
+        <span className="text-[10px] text-slate-400 font-inter tracking-[0.3em] uppercase">Scroll</span>
+        <div className="w-5 h-8 rounded-full border border-slate-300 flex items-start justify-center p-1.5">
+          <div className="w-1 h-1.5 bg-slate-400 rounded-full animate-bounce" />
         </div>
       </div>
     </section>
@@ -307,45 +344,144 @@ function HeroSection() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  TRANSITION QUOTE  (Phase 2 – scroll 40-60%, astronaut zooms in)
+//  TRANSITION STATEMENT
 // ─────────────────────────────────────────────────────────────────────────────
-function TransitionSection() {
+function TransitionStatement() {
   return (
     <section
       className="relative h-screen flex items-center justify-start px-8 md:px-20"
       style={{ zIndex: 10 }}
     >
-      <div className="max-w-lg">
-        <Badge color="violet">
-          <span className="w-1.5 h-1.5 rounded-full bg-violet-400" />
-          The AI Layer
-        </Badge>
+      <div className="max-w-2xl">
         <h2
-          className="mt-5 font-sora font-black text-white leading-tight"
-          style={{ fontSize: 'clamp(2.5rem, 5vw, 4.5rem)' }}
+          className="font-sora font-black text-slate-900 leading-[1.08]"
+          style={{ fontSize: 'clamp(3rem, 6.5vw, 6rem)' }}
         >
-          Design faster than{' '}
+          Engineered for{' '}
           <span
             style={{
-              background: 'linear-gradient(135deg, #8b5cf6, #22d3ee)',
+              background: 'linear-gradient(135deg, #4f8ef7 0%, #8b5cf6 60%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
             }}
           >
-            you think
+            strength.
+          </span>
+          <br />
+          Built for every{' '}
+          <span
+            style={{
+              background: 'linear-gradient(135deg, #8b5cf6 0%, #22d3ee 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text',
+            }}
+          >
+            season.
           </span>
         </h2>
-        <p className="mt-5 text-white/50 font-inter text-lg leading-relaxed">
-          Our AI doesn't just generate — it reasons about structure, semantics,
-          and visual hierarchy to produce interfaces that actually make sense.
-        </p>
+      </div>
+    </section>
+  )
+}
 
-        {/* Stat row */}
-        <div className="mt-10 flex gap-10">
-          <StatPill value="10×" label="faster iteration" />
-          <StatPill value="98%" label="satisfaction" />
-          <StatPill value="<2s" label="AI response" />
+// ─────────────────────────────────────────────────────────────────────────────
+//  ABOUT SECTION
+// ─────────────────────────────────────────────────────────────────────────────
+function AboutSection() {
+  const stats = [
+    { value: '20+',  label: 'Product Lines' },
+    { value: '4',    label: 'Brand Partners' },
+    { value: 'B2B',  label: 'Commercial & Industrial' },
+    { value: 'GUJ',  label: 'Based in Ankleshwar' },
+  ]
+
+  const ref = useRef()
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const obs = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) setVisible(true)
+    }, { threshold: 0.1 })
+    if (ref.current) obs.observe(ref.current)
+    return () => obs.disconnect()
+  }, [])
+
+  return (
+    <section
+      className="relative min-h-screen flex items-center py-28 px-6 md:px-12 lg:px-20"
+      style={{ zIndex: 10 }}
+    >
+      <div className="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+
+        {/* Left – text */}
+        <div ref={ref} className={`transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+          <Badge color="blue">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+            About the Company
+          </Badge>
+
+          <h2
+            className="mt-5 font-sora font-black text-slate-900 leading-tight"
+            style={{ fontSize: 'clamp(1.9rem, 3.5vw, 3rem)' }}
+          >
+            Complete Roofing Materials for{' '}
+            <span
+              style={{
+                background: 'linear-gradient(135deg, #4f8ef7, #8b5cf6)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
+              }}
+            >
+              Warehouses, Factories &amp; Commercial Buildings
+            </span>
+          </h2>
+
+          <p className="mt-6 text-slate-500 font-inter text-base leading-relaxed">
+            Janani Industries is a Gujarat-based supplier of industrial roofing materials
+            and structural components. We provide end-to-end roofing solutions for sheds,
+            warehouses, pre-engineered buildings (PEB), factories and commercial projects.
+          </p>
+
+          <p className="mt-4 text-slate-400 font-inter text-base leading-relaxed">
+            We stock and supply PPGL/PPGI roofing sheets (our key product), deck panels,
+            C &amp; Z purlins, aluminium and UPVC sheets, polycarbonate/FRP daylighting
+            sheets, turbo ventilators, SDS fasteners and roofing accessories. We support
+            fast dispatch and reliable supply through leading brands such as Tata Steel,
+            JSW, Jindal and AM/NS.
+          </p>
+        </div>
+
+        {/* Right – stat grid */}
+        <div className="grid grid-cols-2 gap-4">
+          {stats.map((s, i) => (
+            <div
+              key={s.label}
+              className={`
+                bg-white rounded-2xl p-6 border border-slate-200 shadow-sm
+                transition-all duration-700 ease-out
+                ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}
+              `}
+              style={{ transitionDelay: `${i * 80}ms` }}
+            >
+              <p
+                className="font-black font-sora mb-2 leading-none"
+                style={{
+                  fontSize: s.value.length > 3 ? '1.6rem' : '2.5rem',
+                  background: 'linear-gradient(135deg, #4f8ef7, #22d3ee)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  backgroundClip: 'text',
+                }}
+              >
+                {s.value}
+              </p>
+              <p className="text-xs text-slate-400 font-inter uppercase tracking-widest leading-snug">
+                {s.label}
+              </p>
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -353,103 +489,165 @@ function TransitionSection() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  FEATURES SECTION  (Phase 3 – scroll 60-100%)
+//  PRODUCTS SECTION
 // ─────────────────────────────────────────────────────────────────────────────
-function FeaturesSection() {
-  const features = [
+function ProductsSection() {
+  const products = [
     {
-      icon: '⬡',
-      title: 'Constraint Layout Engine',
-      tag: 'Auto-Layout 3.0',
+      number: '01',
+      title: 'PPGL / PPGI Roofing Sheets (Gujarat Supply)',
+      isKeyProduct: true,
+      shortDesc: 'Pre-painted Galvalume & galvanized steel roofing sheets in coils, profiles, corrugated and accessories — ideal for industrial and commercial roofing.',
+      variants: ['RMP', 'SMP', 'SDP', 'PVDF'],
+      fullDesc: 'Our primary offering — Pre-painted Galvalume (PPGL) and Pre-painted Galvanized Iron (PPGI) roofing sheets sourced from India\'s leading steel manufacturers. Available in coils, flat sheets and corrugated or trapezoidal profiles for every roofing configuration.',
+      specs: [
+        'Thickness: 0.35 mm – 1.00 mm',
+        'Width: 750 mm – 1250 mm (custom slitting available)',
+        'Coating: 60 – 275 GSM',
+        'Yield strength ≥ 340 MPa',
+        'Paint systems: RMP, SMP, SDP, PVDF',
+        'UV-stable colour coat with multiple shades',
+        'Corrugated and trapezoidal profiles stocked',
+      ],
+      applications: ['Industrial sheds', 'PEB buildings', 'Warehouses', 'Commercial roofing', 'Cold storage'],
+      availableFrom: ['Tata Steel', 'JSW Steel', 'Jindal Steel', 'AM/NS'],
       color: 'blue',
-      description:
-        'Define relationships between elements using natural language. The AI maintains proportions, spacing, and alignment across every breakpoint automatically.',
       delay: 0,
     },
     {
-      icon: '◈',
-      title: 'Keyframe Intelligence',
-      tag: 'Motion AI',
+      number: '02',
+      title: 'C & Z Purlins (Secondary Steel Members)',
+      isKeyProduct: false,
+      shortDesc: 'Pre-galvanized C and Z purlins for strong, lightweight structural support with corrosion resistance for industrial builds.',
+      variants: ['120 GSM', '180 GSM', '275 GSM'],
+      fullDesc: 'Cold-formed C and Z section purlins — essential secondary members that support roof and wall cladding in pre-engineered and industrial buildings.',
+      specs: [
+        'Sections C80–C300 and Z100–Z300',
+        'Galvanizing 120 / 180 / 275 GSM',
+        'Yield strength ≥ 340 MPa',
+        'Easy fixing with pre-drilled options',
+        'Nested transport for efficient logistics',
+        'Compatible with standard sheeting systems',
+      ],
+      applications: ['PEB sheds', 'Industrial structures', 'Cold storage', 'Agricultural buildings', 'Mezzanine support'],
+      availableFrom: null,
       color: 'violet',
-      description:
-        'Describe an animation and watch it come to life. Spring physics, easing curves, and sequencing — all generated from a single sentence.',
       delay: 80,
     },
     {
-      icon: '◉',
-      title: 'Advanced Style Capabilities',
-      tag: 'Design Tokens',
+      number: '03',
+      title: 'Deck Sheets / Deck Panels (Composite Floor System)',
+      isKeyProduct: false,
+      shortDesc: 'Steel deck sheets for mezzanine floors and composite slabs — available in common thicknesses for high load-span performance.',
+      variants: ['0.8 mm', '1.0 mm', '1.2 mm'],
+      fullDesc: 'Profiled steel deck panels engineered for mezzanine floors and composite slab construction in multi-storey industrial and commercial buildings.',
+      specs: [
+        'Thickness: 0.8 / 1.0 / 1.2 mm',
+        'Ribbed profile for composite action',
+        'High load-span ratio',
+        'Galvanized / finished options',
+        'Cut-to-length supply available',
+        'Reduced site waste',
+      ],
+      applications: ['Mezzanine floors', 'Composite slabs', 'Multi-storey industrial', 'Parking structures', 'Warehouse platforms'],
+      availableFrom: null,
       color: 'cyan',
-      description:
-        'Glass morphism, noise textures, gradient meshes — every visual trend built into a single token system that adapts to your brand in real time.',
       delay: 160,
     },
     {
-      icon: '⬟',
-      title: 'Component Intelligence',
-      tag: 'Smart Variants',
+      number: '04',
+      title: 'UPVC Roofing Sheets & Aluminium Roofing Sheets',
+      isKeyProduct: false,
+      shortDesc: 'Corrosion-resistant and lightweight roofing options for chemical plants, coastal areas and harsh environments.',
+      variants: ['UPVC', 'Bare Aluminium', 'Colour Aluminium'],
+      fullDesc: 'UPVC and aluminium roofing solutions where steel may not be suitable — low maintenance and long service life for demanding industrial environments.',
+      specs: [
+        'UPVC: fully corrosion-proof',
+        'Aluminium: bare and colour profiles',
+        'Lightweight — reduces structural load',
+        'Chemical resistance (UPVC)',
+        'Service life 25+ years',
+        'Multiple profiles and finishes',
+      ],
+      applications: ['Chemical / pharma plants', 'Coastal buildings', 'Fertilizer units', 'Factory canopies', 'Agricultural shade structures'],
+      availableFrom: null,
       color: 'blue',
-      description:
-        'AI learns your component patterns and auto-generates variants, documentation, and even unit tests — all synced to your design system.',
       delay: 240,
     },
     {
-      icon: '⬠',
-      title: 'Collaborative Editing',
-      tag: 'Real-time Sync',
+      number: '05',
+      title: 'Polycarbonate Sheets & FRP Roofing Sheets',
+      isKeyProduct: false,
+      shortDesc: 'Light-transmitting sheets for daylighting — reduce energy costs with UV-protected roofing panels.',
+      variants: ['PC Corrugated', 'PC Solid', 'FRP'],
+      fullDesc: 'Transparent and translucent roofing for natural daylighting with UV protection for long life. Significantly reduces artificial lighting costs in large industrial spaces.',
+      specs: [
+        'Light transmission up to 82%',
+        'UV-protective layer on all grades',
+        'FRP: impact resistance & flame-retardant grades',
+        'PC: high strength-to-weight ratio',
+        'Corrugated and flat sheet options',
+        'Colours: Clear / Opal / Bronze / Green',
+      ],
+      applications: ['Daylighting strips', 'Skylights', 'Greenhouses', 'Canopies', 'Sports halls'],
+      availableFrom: null,
       color: 'violet',
-      description:
-        'Multi-cursor editing with presence awareness. Comments, branching, and version history woven directly into the design canvas.',
       delay: 320,
     },
     {
-      icon: '✦',
-      title: 'Code Export Engine',
-      tag: 'Production Ready',
+      number: '06',
+      title: 'Turbo Ventilators, SDS Fasteners & Roofing Accessories',
+      isKeyProduct: false,
+      shortDesc: 'Complete finishing range — ventilation, fixing, sealing and insulation accessories for roofing projects.',
+      variants: ['Turbo Vent', 'SDS Fastener', 'PUF Panel'],
+      fullDesc: 'Everything required to complete a roofing installation — from ventilation to insulation and weatherproofing. Single-source convenience for all accessories.',
+      specs: [
+        'Turbo ventilators: 300 / 450 / 600 mm',
+        'Wind-driven — zero electricity consumption',
+        'SDS self-drilling screws with sealing washer',
+        'Sandwich PUF panels with PUF core, multiple thicknesses',
+        'Gutters, ridge caps, flashings',
+        'Colour-matched accessories for all sheet types',
+      ],
+      applications: ['Industrial ventilation', 'Weatherproof roofing', 'Insulated cold rooms', 'Clean rooms', 'Pharma facilities'],
+      availableFrom: null,
       color: 'cyan',
-      description:
-        'Ship React, Vue, or Svelte components with Tailwind, CSS Modules, or Styled Components — pixel-perfect from design to production.',
       delay: 400,
     },
   ]
 
   return (
-    <section
-      className="relative min-h-screen py-32 px-6 md:px-12"
-      style={{ zIndex: 10 }}
-    >
-      {/* Section header */}
-      <div className="text-center mb-20">
+    <section className="relative py-28 px-6 md:px-12 bg-slate-50/60" style={{ zIndex: 10 }}>
+      <div className="text-center mb-16">
         <Badge color="blue">
-          <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-          Features
+          <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+          Our Product Range
         </Badge>
         <h2
-          className="mt-5 font-sora font-black text-white leading-tight"
-          style={{ fontSize: 'clamp(2.5rem, 5vw, 4rem)' }}
+          className="mt-5 font-sora font-black text-slate-900 leading-tight"
+          style={{ fontSize: 'clamp(2rem, 4.5vw, 3.5rem)' }}
         >
-          Everything you need to{' '}
-          <br />
+          Complete roofing,{' '}
           <span
             style={{
-              background: 'linear-gradient(135deg, #4f8ef7, #8b5cf6)',
+              background: 'linear-gradient(135deg, #4f8ef7, #22d3ee)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
             }}
           >
-            ship great products
+            one trusted source.
           </span>
         </h2>
-        <p className="mt-5 max-w-xl mx-auto text-white/45 font-inter text-lg leading-relaxed">
-          A unified platform that covers every phase of the design-to-development workflow.
+        <p className="mt-4 max-w-xl mx-auto text-slate-400 font-inter text-base leading-relaxed">
+          From structural steel to the final sheet. Bulk supply available for Gujarat and
+          pan-India projects. Share roof area / drawings to get a quotation.
         </p>
       </div>
 
-      {/* Cards grid */}
-      <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {features.map(f => (
-          <FeatureCard key={f.title} {...f} />
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {products.map(p => (
+          <ProductCard key={p.title} {...p} />
         ))}
       </div>
     </section>
@@ -457,193 +655,263 @@ function FeaturesSection() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  TESTIMONIALS
+//  PARTNERS SECTION
 // ─────────────────────────────────────────────────────────────────────────────
-function TestimonialsSection() {
-  const testimonials = [
+function PartnersSection() {
+  const brands = ['TATA STEEL', 'JSW STEEL', 'JINDAL', 'AM/NS']
+  const ref = useRef()
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const obs = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) setVisible(true)
+    }, { threshold: 0.2 })
+    if (ref.current) obs.observe(ref.current)
+    return () => obs.disconnect()
+  }, [])
+
+  return (
+    <section className="relative py-20 px-6 border-y border-slate-100" style={{ zIndex: 10 }}>
+      <div ref={ref} className={`max-w-5xl mx-auto text-center transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
+        <p className="text-[10px] text-slate-400 font-inter uppercase tracking-[0.4em] mb-10">
+          Authorised Dealer &amp; Distributor for
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-10 md:gap-16">
+          {brands.map((brand, i) => (
+            <span
+              key={brand}
+              className="font-black font-sora text-slate-300 hover:text-slate-600 transition-all duration-500 cursor-default tracking-wider"
+              style={{ fontSize: 'clamp(1.1rem, 2.5vw, 1.8rem)', transitionDelay: `${i * 60}ms` }}
+            >
+              {brand}
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  FAQ SECTION
+// ─────────────────────────────────────────────────────────────────────────────
+function FAQSection() {
+  const [openIndex, setOpenIndex] = useState(null)
+
+  const faqs = [
     {
-      text: 'We replaced our entire design review cycle with Janani. What used to take two weeks now ships in two hours.',
-      name: 'Aria Chen',
-      role: 'Head of Product, Vercel',
-      avatar: 'AC',
+      question: 'Do you supply roofing sheets in Gujarat?',
+      answer: 'Yes. We supply roofing sheets across Gujarat including Ankleshwar, Bharuch, Surat, Vapi and nearby industrial areas. We also support pan-India dispatch depending on order size and product type.',
     },
     {
-      text: 'The constraint layout system finally made responsive design feel intuitive. Our design-to-dev handoff is zero friction.',
-      name: 'Marcus Webb',
-      role: 'Design Eng, Linear',
-      avatar: 'MW',
+      question: 'What is the difference between PPGL and PPGI roofing sheets?',
+      answer: 'PPGI is pre-painted galvanized steel (zinc coating), while PPGL is pre-painted galvalume steel (aluminium-zinc coating). PPGL generally offers higher corrosion resistance, especially in industrial or coastal environments.',
     },
     {
-      text: 'The AI understands our brand tokens better than most junior designers. It\'s like having a senior design partner.',
-      name: 'Sofia Reyes',
-      role: 'Creative Director, Notion',
-      avatar: 'SR',
+      question: 'What thickness is recommended for industrial roofing sheets?',
+      answer: 'Common thicknesses are 0.35 mm to 0.60 mm depending on span and application. For warehouses/industrial sheds, 0.45–0.60 mm is frequently preferred. Final selection depends on purlin spacing and site conditions.',
     },
     {
-      text: 'Shipping 10× faster isn\'t an exaggeration. Our team went from 3 iterations a week to 3 a day.',
-      name: 'Dmitri Volkov',
-      role: 'CTO, Loom',
-      avatar: 'DV',
+      question: 'Do you provide complete roofing solutions with accessories?',
+      answer: 'Yes. Along with sheets, we supply purlins, deck sheets, turbo ventilators, fasteners, flashings, gutters and other accessories required for a complete installation.',
+    },
+    {
+      question: 'How do I get a quotation quickly?',
+      answer: 'Share roof area (sq ft), location, preferred profile, thickness and quantity. You can also send drawings/layouts on WhatsApp for the fastest quote.',
     },
   ]
 
+  const ref = useRef()
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const obs = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) setVisible(true)
+    }, { threshold: 0.1 })
+    if (ref.current) obs.observe(ref.current)
+    return () => obs.disconnect()
+  }, [])
+
   return (
-    <section className="relative py-24 overflow-hidden" style={{ zIndex: 10 }}>
-      {/* Header */}
-      <div className="text-center mb-14 px-6">
-        <Badge color="violet">
-          <span className="w-1.5 h-1.5 rounded-full bg-violet-400" />
-          Testimonials
-        </Badge>
-        <h2
-          className="mt-5 font-sora font-black text-white"
-          style={{ fontSize: 'clamp(2rem, 4vw, 3rem)' }}
-        >
-          Loved by design teams
-        </h2>
-      </div>
-
-      {/* Marquee row */}
-      <div className="flex gap-5 w-max animate-[marquee_30s_linear_infinite]">
-        {[...testimonials, ...testimonials].map((t, i) => (
-          <TestimonialCard key={i} {...t} />
-        ))}
-      </div>
-
-      {/* Edge fades */}
-      <div className="absolute top-0 left-0 h-full w-32 bg-gradient-to-r from-[#020208] to-transparent pointer-events-none z-10" />
-      <div className="absolute top-0 right-0 h-full w-32 bg-gradient-to-l from-[#020208] to-transparent pointer-events-none z-10" />
-    </section>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  CTA SECTION
-// ─────────────────────────────────────────────────────────────────────────────
-function CTASection() {
-  return (
-    <section className="relative py-32 px-6 text-center" style={{ zIndex: 10 }}>
-      {/* Glow orb */}
-      <div
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] rounded-full pointer-events-none"
-        style={{
-          background: 'radial-gradient(ellipse, rgba(79,142,247,0.12) 0%, transparent 70%)',
-          filter: 'blur(40px)',
-        }}
-      />
-
-      <div className="relative max-w-2xl mx-auto">
-        <Badge color="cyan">
-          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-          Get started today
-        </Badge>
-
-        <h2
-          className="mt-6 font-sora font-black text-white leading-tight"
-          style={{ fontSize: 'clamp(2.5rem, 5vw, 4rem)' }}
-        >
-          Ready to design at{' '}
-          <span
-            style={{
-              background: 'linear-gradient(135deg, #22d3ee, #8b5cf6)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-            }}
+    <section className="relative py-24 px-6 md:px-12" style={{ zIndex: 10 }}>
+      <div className="max-w-3xl mx-auto">
+        <div ref={ref} className={`text-center mb-12 transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
+          <Badge color="violet">
+            <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
+            FAQ
+          </Badge>
+          <h2
+            className="mt-5 font-sora font-black text-slate-900"
+            style={{ fontSize: 'clamp(1.8rem, 4vw, 2.8rem)' }}
           >
-            the speed of thought?
-          </span>
-        </h2>
-
-        <p className="mt-5 text-white/50 font-inter text-lg leading-relaxed">
-          Join 50,000+ designers and engineers building the future of product design.
-          No credit card required.
-        </p>
-
-        <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center">
-          <a
-            href="#"
-            className="inline-flex items-center gap-2.5 px-8 py-4 rounded-xl text-base font-bold font-sora text-white"
-            style={{ background: 'linear-gradient(135deg, #4f8ef7, #8b5cf6)' }}
-          >
-            Start for free
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-            </svg>
-          </a>
-          <a
-            href="#"
-            className="inline-flex items-center gap-2.5 px-8 py-4 rounded-xl text-base font-semibold font-sora text-white/70 border border-white/10 hover:border-white/20 hover:bg-white/[0.04] transition-all"
-          >
-            View pricing
-          </a>
-        </div>
-
-        {/* Social proof numbers */}
-        <div className="mt-16 grid grid-cols-3 gap-6">
-          <StatPill value="50K+" label="active users" />
-          <StatPill value="2M+" label="designs shipped" />
-          <StatPill value="4.9★" label="app store rating" />
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  FOOTER
-// ─────────────────────────────────────────────────────────────────────────────
-function Footer() {
-  return (
-    <footer className="relative border-t border-white/[0.06] py-12 px-6 md:px-12" style={{ zIndex: 10 }}>
-      <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-start justify-between gap-8">
-        {/* Brand */}
-        <div>
-          <div className="flex items-center gap-2.5 mb-3">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center">
-              <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            </div>
-            <span className="font-black text-white font-sora">Janani</span>
-          </div>
-          <p className="text-sm text-white/35 font-inter max-w-xs">
-            AI-powered design platform for the next generation of product teams.
+            Roofing Materials in Gujarat
+          </h2>
+          <p className="mt-3 text-slate-400 font-inter text-sm">
+            Common questions from contractors, builders and industrial buyers.
           </p>
         </div>
 
-        {/* Link groups */}
-        {[
-          { heading: 'Product', links: ['Features', 'Templates', 'Pricing', 'Changelog'] },
-          { heading: 'Company', links: ['About', 'Blog', 'Careers', 'Press'] },
-          { heading: 'Legal', links: ['Privacy', 'Terms', 'Security', 'Cookies'] },
-        ].map(group => (
-          <div key={group.heading}>
-            <p className="text-xs font-semibold font-sora text-white/40 uppercase tracking-widest mb-4">
-              {group.heading}
-            </p>
-            <ul className="space-y-2.5">
-              {group.links.map(link => (
-                <li key={link}>
-                  <a href="#" className="text-sm text-white/40 hover:text-white/80 font-inter transition-colors">
-                    {link}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 md:px-8">
+          {faqs.map((faq, i) => (
+            <FAQItem
+              key={i}
+              question={faq.question}
+              answer={faq.answer}
+              isOpen={openIndex === i}
+              onToggle={() => setOpenIndex(openIndex === i ? null : i)}
+            />
+          ))}
+        </div>
       </div>
+    </section>
+  )
+}
 
-      <div className="max-w-6xl mx-auto mt-12 pt-6 border-t border-white/[0.05] flex flex-col md:flex-row items-center justify-between gap-4">
-        <p className="text-xs text-white/25 font-inter">
-          © 2026 Janani Inc. All rights reserved.
-        </p>
-        <p className="text-xs text-white/20 font-inter">
-          Built with ♥ using Three.js, React & GSAP
-        </p>
-      </div>
-    </footer>
+// ─────────────────────────────────────────────────────────────────────────────
+//  CONTACT + FOOTER
+// ─────────────────────────────────────────────────────────────────────────────
+function ContactFooter() {
+  const ref = useRef()
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const obs = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) setVisible(true)
+    }, { threshold: 0.1 })
+    if (ref.current) obs.observe(ref.current)
+    return () => obs.disconnect()
+  }, [])
+
+  return (
+    <>
+      {/* ── Contact Section ── */}
+      <section className="relative py-24 px-6 md:px-12 border-t border-slate-100 bg-slate-50/50" style={{ zIndex: 10 }}>
+        <div
+          ref={ref}
+          className={`max-w-5xl mx-auto transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
+        >
+          <Badge color="cyan">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
+            Get in Touch
+          </Badge>
+
+          <h2
+            className="mt-5 font-sora font-black text-slate-900"
+            style={{ fontSize: 'clamp(2rem, 4vw, 3.2rem)' }}
+          >
+            We look forward to{' '}
+            <span
+              style={{
+                background: 'linear-gradient(135deg, #22d3ee, #8b5cf6)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
+              }}
+            >
+              work with you.
+            </span>
+          </h2>
+          <p className="mt-3 text-slate-400 font-inter text-base max-w-lg">
+            For bulk rates and dispatch timelines in Gujarat, contact our team in Ankleshwar.
+          </p>
+
+          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+            {/* CEO */}
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <p className="text-[10px] text-slate-400 font-inter uppercase tracking-widest mb-3">Chief Executive Officer</p>
+              <p className="font-sora font-bold text-slate-900 text-base mb-1">Mr. Ramesh Rathod</p>
+              <a href="tel:+919820082014" className="inline-flex items-center gap-2 text-blue-500 hover:text-blue-600 font-inter text-sm transition-colors">
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
+                </svg>
+                +91 98200 82014
+              </a>
+            </div>
+
+            {/* MD */}
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <p className="text-[10px] text-slate-400 font-inter uppercase tracking-widest mb-3">Managing Director</p>
+              <p className="font-sora font-bold text-slate-900 text-base mb-1">Mr. Yash Rathod</p>
+              <a href="tel:+919869691035" className="inline-flex items-center gap-2 text-blue-500 hover:text-blue-600 font-inter text-sm transition-colors">
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
+                </svg>
+                +91 98696 91035
+              </a>
+            </div>
+
+            {/* Email + Location */}
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <p className="text-[10px] text-slate-400 font-inter uppercase tracking-widest mb-3">Email &amp; Location</p>
+              <a href="mailto:janani.industries39@gmail.com" className="inline-flex items-center gap-2 text-cyan-600 hover:text-cyan-700 font-inter text-sm transition-colors mb-3 break-all">
+                <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+                </svg>
+                janani.industries39@gmail.com
+              </a>
+              <div className="flex items-center gap-2 text-slate-400 font-inter text-xs">
+                <svg className="w-3.5 h-3.5 flex-shrink-0 text-violet-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+                </svg>
+                Ankleshwar, Gujarat, India
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Footer ── */}
+      <footer className="relative border-t border-slate-100 py-10 px-6 md:px-12 bg-white" style={{ zIndex: 10 }}>
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-start justify-between gap-8">
+
+          <div>
+            <div className="flex items-center gap-2.5 mb-3">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center">
+                <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 10.5L12 3l9 7.5" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 9.5V20h14V9.5" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 20v-5h6v5" />
+                </svg>
+              </div>
+              <span className="font-black text-slate-900 font-sora tracking-tight">JANANI INDUSTRIES</span>
+            </div>
+            <p className="text-xs text-slate-400 font-inter max-w-[220px] leading-relaxed">
+              Leading Suppliers in Industrial Hardware and Roofing Products
+            </p>
+            <p className="mt-2 text-xs text-slate-300 font-inter">Ankleshwar, Gujarat, India</p>
+          </div>
+
+          {[
+            { heading: 'Products', links: ['PPGL Sheets', 'C&Z Purlins', 'PUF Panels', 'Accessories'] },
+            { heading: 'Company', links: ['About Us', 'Our Projects', 'Careers', 'Contact'] },
+            { heading: 'Legal', links: ['Privacy', 'Terms', 'Security', 'Cookies'] },
+          ].map(group => (
+            <div key={group.heading}>
+              <p className="text-[10px] font-semibold font-sora text-slate-400 uppercase tracking-widest mb-4">
+                {group.heading}
+              </p>
+              <ul className="space-y-2.5">
+                {group.links.map(link => (
+                  <li key={link}>
+                    <a href="#" className="text-sm text-slate-400 hover:text-slate-700 font-inter transition-colors">
+                      {link}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div className="max-w-6xl mx-auto mt-10 pt-6 border-t border-slate-100 flex flex-col md:flex-row items-center justify-between gap-4">
+          <p className="text-xs text-slate-400 font-inter">
+            © 2025 Janani Industries. All rights reserved.
+          </p>
+          <p className="text-xs text-slate-300 font-inter">
+            Built with ♥ using Three.js, React &amp; GSAP
+          </p>
+        </div>
+      </footer>
+    </>
   )
 }
 
@@ -670,21 +938,17 @@ export default function Overlay() {
           from { transform: translateX(0); }
           to   { transform: translateX(-50%); }
         }
-        @keyframes marquee-reverse {
-          from { transform: translateX(-50%); }
-          to   { transform: translateX(0); }
-        }
       `}</style>
 
-      {/* The overlay stack sits above the Canvas (z-index 10+) */}
       <div className="relative" style={{ zIndex: 10 }}>
         <Navbar scrolled={scrolled} />
         <HeroSection />
-        <TransitionSection />
-        <FeaturesSection />
-        <TestimonialsSection />
-        <CTASection />
-        <Footer />
+        <TransitionStatement />
+        <AboutSection />
+        <ProductsSection />
+        <PartnersSection />
+        <FAQSection />
+        <ContactFooter />
       </div>
     </>
   )

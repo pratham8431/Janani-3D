@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --void: #020208;
-  --nebula: #0d0d1a;
+  --void: #ffffff;
+  --nebula: #f0f4fb;
   --accent-blue: #4f8ef7;
   --accent-violet: #8b5cf6;
   --accent-cyan: #22d3ee;
@@ -17,14 +17,14 @@
 }
 
 html {
-  background: var(--void);
+  background: #ffffff;
   overflow-x: hidden;
 }
 
 body {
   font-family: 'Sora', sans-serif;
-  background: var(--void);
-  color: #fff;
+  background: #ffffff;
+  color: #0f172a;
   overflow-x: hidden;
 }
 
@@ -47,17 +47,17 @@ html.lenis {
 
 /* Glass morphism utility */
 .glass {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.75);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.07);
 }
 
 .glass-dark {
-  background: rgba(5, 5, 20, 0.7);
+  background: rgba(248, 249, 252, 0.85);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.07);
 }
 
 /* Glow borders */
@@ -93,8 +93,8 @@ html.lenis {
 
 /* Scrollbar */
 ::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-track { background: var(--void); }
-::-webkit-scrollbar-thumb { background: rgba(79,142,247,0.4); border-radius: 2px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: rgba(79,142,247,0.5); border-radius: 2px; }
 
 /* Noise overlay */
 .noise::after {
@@ -104,7 +104,7 @@ html.lenis {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
   pointer-events: none;
   z-index: 9999;
-  opacity: 0.35;
+  opacity: 0.12;
 }
 
 @keyframes float {

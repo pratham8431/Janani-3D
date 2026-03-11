@@ -105,9 +105,6 @@ export default function App() {
 
   return (
     <div className="noise">
-      {/* ── Fixed 3D background ───────────────────────────────────────────── */}
-      <Experience mousePos={mousePos} />
-
       {/* ── Scrollable HTML overlay ──────────────────────────────────────── */}
       {/*
         This wrapper is the actual scrollable container. Its height defines
