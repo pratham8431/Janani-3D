@@ -2,8 +2,13 @@
  * Overlay.jsx  –  Light / White Theme
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
+import * as THREE from 'three'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { Environment, OrbitControls } from '@react-three/drei'
 import HeroScene from './HeroScene'
+import { CorrugatedSheet, CPurlin, ZPurlin, HexBolt } from './HeroScene'
+import { TurboVentilator } from './VentilatorScene'
 
 // ─── Badge ────────────────────────────────────────────────────────────────────
 function Badge({ children, color = 'blue' }) {
@@ -20,10 +25,47 @@ function Badge({ children, color = 'blue' }) {
   )
 }
 
+// ─── Product 3D Canvas ──────────────────────────────────────────────────────
+function SpinningModel({ children }) {
+  const ref = useRef()
+  useFrame(() => { if (ref.current) ref.current.rotation.y += 0.007 })
+  return <group ref={ref}>{children}</group>
+}
+
+// Maps each product number to the right 3D model + camera
+function ProductCanvas({ num }) {
+  const configs = {
+    '01': { cam:[0,0.1,2.6], model:<CorrugatedSheet width={1.2} height={0.5}/> },
+    '02': { cam:[0.3,0.1,1.8], model:<CPurlin /> },
+    '03': { cam:[0,0.1,2.2], model:<CorrugatedSheet width={1.0} height={0.42}/> },
+    '04': { cam:[0.3,0,1.8], model:<ZPurlin /> },
+    '05': { cam:[0,0.1,2.6], model:<CorrugatedSheet width={1.1} height={0.46}/> },
+    '06': { cam:[0,0,2.8], model:<group scale={0.55} position={[0,-0.3,0]}><TurboVentilator /></group> },
+  }
+  const { cam, model } = configs[num] || configs['01']
+  return (
+    <Canvas
+      camera={{ fov:42, position:cam }}
+      gl={{ antialias:true, alpha:true, powerPreference:'low-power' }}
+      style={{ width:'100%', height:'100%' }}
+      dpr={[1,1.2]}
+    >
+      <ambientLight intensity={0.65} />
+      <directionalLight position={[4,8,4]} intensity={2.0} color="#ffffff" />
+      <directionalLight position={[-3,2,-3]} intensity={0.5} color="#b8ccff" />
+      <pointLight position={[0,2,2]} intensity={0.3} color="#e0eaff" />
+      <Environment preset="warehouse" />
+      <SpinningModel>{model}</SpinningModel>
+    </Canvas>
+  )
+}
+
+
 // ─── Product Card ─────────────────────────────────────────────────────────────
 function ProductCard({ number, title, isKeyProduct, shortDesc, variants, fullDesc, specs, applications, availableFrom, color = 'blue', delay = 0 }) {
   const ref = useRef()
   const [visible, setVisible] = useState(false)
+  const [hovered, setHovered] = useState(false)
 
   useEffect(() => {
     const obs = new IntersectionObserver(([e]) => {
@@ -33,135 +75,78 @@ function ProductCard({ number, title, isKeyProduct, shortDesc, variants, fullDes
     return () => obs.disconnect()
   }, [])
 
-  const borderGlow = {
-    blue:   'hover:shadow-[0_0_0_1.5px_rgba(79,142,247,0.4),0_8px_40px_rgba(79,142,247,0.1)]',
-    violet: 'hover:shadow-[0_0_0_1.5px_rgba(139,92,246,0.4),0_8px_40px_rgba(139,92,246,0.1)]',
-    cyan:   'hover:shadow-[0_0_0_1.5px_rgba(34,211,238,0.4),0_8px_40px_rgba(34,211,238,0.1)]',
-  }
-
-  const accentFrom = {
-    blue:   'from-blue-400',
-    violet: 'from-violet-400',
-    cyan:   'from-cyan-400',
-  }
-
-  const numColor = {
-    blue:   'text-blue-400/30',
-    violet: 'text-violet-400/30',
-    cyan:   'text-cyan-400/30',
-  }
-
-  const dotColor = {
-    blue:   'text-blue-400',
-    violet: 'text-violet-400',
-    cyan:   'text-cyan-400',
-  }
+  const ACCENT = { blue:'#3b82f6', violet:'#8b5cf6', cyan:'#06b6d4' }
+  const BG     = { blue:'linear-gradient(135deg,#eff6ff,#dbeafe)', violet:'linear-gradient(135deg,#f5f3ff,#ede9fe)', cyan:'linear-gradient(135deg,#ecfeff,#cffafe)' }
+  const accent = ACCENT[color]
 
   return (
     <div
       ref={ref}
-      className={`
-        relative rounded-2xl overflow-hidden
-        bg-white border border-slate-200
-        shadow-sm
-        transition-all duration-700 ease-out
-        flex flex-col
-        ${borderGlow[color]}
-        ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}
-      `}
-      style={{ transitionDelay: `${delay}ms` }}
+      style={{
+        height: 300, borderRadius: 18, overflow:'hidden', cursor:'pointer', position:'relative',
+        opacity: visible ? 1 : 0,
+        transform: visible ? 'translateY(0)' : 'translateY(24px)',
+        transitionDelay: `${delay}ms`,
+        boxShadow: hovered ? `0 20px 60px rgba(0,0,0,0.13),0 0 0 1.5px ${accent}55` : '0 2px 16px rgba(0,0,0,0.06)',
+        transition:'opacity 0.7s ease, transform 0.7s ease, box-shadow 0.4s ease',
+      }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
     >
-      {/* Corner accent */}
-      <div className="absolute top-0 left-0 w-16 h-16 overflow-hidden">
-        <div className={`w-full h-full bg-gradient-to-br ${accentFrom[color]} to-transparent opacity-10`} />
-      </div>
+      <div style={{
+        display:'grid',
+        gridTemplateColumns: hovered ? '38% 62%' : '100% 0%',
+        transition:'grid-template-columns 0.55s cubic-bezier(0.22,1,0.36,1)',
+        height:'100%',
+      }}>
 
-      {/* ── Card Header ── */}
-      <div className="p-6 border-b border-slate-100">
-        <div className="flex items-start justify-between mb-4">
-          <span className={`font-black font-sora text-6xl leading-none select-none ${numColor[color]}`}>
-            {number}
-          </span>
-          <div className="flex gap-2 flex-wrap justify-end mt-1">
-            {isKeyProduct && <Badge color="amber">★ Key Product</Badge>}
-            <Badge color={color}>{color === 'blue' ? 'Roofing Sheet' : color === 'violet' ? 'Structural Steel' : 'Specialty Sheet'}</Badge>
+        {/* ── Visual panel ── */}
+        <div style={{ background: BG[color], position:'relative', overflow:'hidden', minWidth:0 }}>
+          <ProductCanvas num={number} />
+          <div style={{ position:'absolute', bottom:0, left:0, right:0, padding:'12px 16px', background:'linear-gradient(to top,rgba(255,255,255,0.92),transparent)' }}>
+            <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+              <span style={{ fontFamily:'Sora,sans-serif', fontWeight:900, fontSize:26, color:accent, opacity:.22, lineHeight:1 }}>{number}</span>
+              {isKeyProduct && <span style={{ fontSize:9, background:'#fef3c7', color:'#d97706', padding:'2px 7px', borderRadius:20, fontWeight:700 }}>★ Key</span>}
+            </div>
+            <p style={{ fontFamily:'Sora,sans-serif', fontWeight:700, fontSize:12, color:'#0f172a', lineHeight:1.3, marginTop:2, opacity: hovered ? 0 : 1, transition:'opacity 0.2s ease', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+              {title}
+            </p>
           </div>
         </div>
 
-        <h3 className="text-lg font-bold text-slate-900 font-sora leading-snug mb-2">
-          {title}
-        </h3>
-        <p className="text-sm text-slate-500 font-inter leading-relaxed">
-          {shortDesc}
-        </p>
-
-        {variants && variants.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {variants.map(v => (
-              <span key={v} className="px-2.5 py-0.5 text-xs rounded-lg border border-slate-200 text-slate-500 font-inter bg-slate-50">
-                {v}
-              </span>
-            ))}
+        {/* ── Info panel ── */}
+        <div style={{ background:'#fff', borderLeft:'1px solid rgba(0,0,0,0.06)', overflow:'hidden', minWidth:0 }}>
+          <div style={{
+            padding:'16px 14px', height:'100%', display:'flex', flexDirection:'column',
+            opacity: hovered ? 1 : 0,
+            transform: hovered ? 'translateX(0)' : 'translateX(14px)',
+            transition:'opacity 0.3s ease 0.18s, transform 0.3s ease 0.18s',
+          }}>
+            <h3 style={{ fontFamily:'Sora,sans-serif', fontWeight:700, fontSize:12, color:'#0f172a', lineHeight:1.35, marginBottom:5 }}>
+              {title}
+            </h3>
+            <p style={{ fontFamily:'Inter,sans-serif', fontSize:11, color:'#64748b', lineHeight:1.55, marginBottom:9, flexShrink:0 }}>
+              {shortDesc}
+            </p>
+            <p style={{ fontFamily:'Sora,sans-serif', fontSize:9, fontWeight:700, color:'#94a3b8', letterSpacing:'.1em', textTransform:'uppercase', marginBottom:5 }}>Key Specs</p>
+            <ul style={{ listStyle:'none', margin:0, padding:0, marginBottom:8 }}>
+              {specs.slice(0,4).map((s,i) => (
+                <li key={i} style={{ fontFamily:'Inter,sans-serif', fontSize:10.5, color:'#475569', display:'flex', gap:6, marginBottom:3, lineHeight:1.4 }}>
+                  <span style={{ color:accent, fontWeight:700, flexShrink:0 }}>·</span>{s}
+                </li>
+              ))}
+            </ul>
+            <div style={{ display:'flex', flexWrap:'wrap', gap:3, marginBottom:'auto' }}>
+              {applications.slice(0,4).map(a => (
+                <span key={a} style={{ fontFamily:'Inter,sans-serif', fontSize:9.5, color:'#64748b', background:'#f1f5f9', padding:'2px 7px', borderRadius:6, border:'1px solid #e2e8f0' }}>{a}</span>
+              ))}
+            </div>
+            <a href="#contact" style={{ display:'block', textAlign:'center', padding:'8px 0', background:`linear-gradient(135deg,${accent},#8b5cf6)`, color:'#fff', borderRadius:10, fontFamily:'Sora,sans-serif', fontSize:11, fontWeight:700, textDecoration:'none', marginTop:10 }}>
+              Get a Quote →
+            </a>
           </div>
-        )}
-      </div>
-
-      {/* ── Card Body ── */}
-      <div className="p-6 flex flex-col flex-1">
-        <p className="text-sm text-slate-600 font-inter leading-relaxed mb-5">
-          {fullDesc}
-        </p>
-
-        <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2.5 font-sora">
-          Key Specifications
-        </p>
-        <ul className="space-y-1.5 mb-5">
-          {specs.map((s, i) => (
-            <li key={i} className="text-xs text-slate-500 font-inter flex gap-2 leading-snug">
-              <span className={`mt-0.5 flex-shrink-0 font-bold ${dotColor[color]}`}>·</span>
-              <span>{s}</span>
-            </li>
-          ))}
-        </ul>
-
-        <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2.5 font-sora">
-          Applications
-        </p>
-        <div className="flex flex-wrap gap-1.5 mb-5">
-          {applications.map(a => (
-            <span key={a} className="px-2 py-0.5 text-[11px] rounded-md bg-slate-100 text-slate-500 font-inter border border-slate-200">
-              {a}
-            </span>
-          ))}
         </div>
 
-        {availableFrom && (
-          <p className="text-xs text-slate-400 font-inter mb-5">
-            Available from:{' '}
-            <span className="text-slate-600 font-medium">{availableFrom.join(' · ')}</span>
-          </p>
-        )}
-
-        <div className="flex-1" />
-
-        <div className="flex gap-2 pt-4 border-t border-slate-100">
-          <a
-            href="#"
-            className="flex-1 text-center py-2.5 rounded-xl text-xs font-semibold font-sora text-slate-600 border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all"
-          >
-            View Specs
-          </a>
-          <a
-            href="#"
-            className="flex-1 text-center py-2.5 rounded-xl text-xs font-bold font-sora text-white flex items-center justify-center gap-1.5"
-            style={{ background: 'linear-gradient(135deg, #4f8ef7, #8b5cf6)' }}
-          >
-            Get a Quote
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-            </svg>
-          </a>
-        </div>
       </div>
     </div>
   )
@@ -345,42 +330,386 @@ function HeroSection() {
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  TRANSITION STATEMENT
+//  Effects: cursor-tracking glow · char stagger entrance · shimmer colored words
 // ─────────────────────────────────────────────────────────────────────────────
+// ─── SplitWords: wraps each word in nowrap container ────────────────────────
+function SplitWords({ text, baseDelay, visible }) {
+  const words = text.trimEnd().split(' ')
+  let gIdx = 0
+  return (
+    <>
+      {words.map((word, wi) => {
+        const start = gIdx
+        gIdx += word.length + 1
+        return (
+          <span key={wi} style={{ display:'inline-block', whiteSpace:'nowrap' }}>
+            {word.split('').map((ch, ci) => (
+              <span
+                key={ci}
+                style={{
+                  display:'inline-block',
+                  opacity: visible ? 1 : 0,
+                  transform: visible ? 'translateY(0)' : 'translateY(52px)',
+                  transition:`opacity 0.5s ease ${baseDelay+(start+ci)*26}ms,transform 0.6s cubic-bezier(0.22,1,0.36,1) ${baseDelay+(start+ci)*26}ms`,
+                }}
+              >{ch}</span>
+            ))}
+            {wi < words.length-1 && <span style={{ display:'inline-block' }}>&nbsp;</span>}
+          </span>
+        )
+      })}
+      {text.endsWith(' ') && <span style={{ display:'inline-block' }}>&nbsp;</span>}
+    </>
+  )
+}
+
+// ─── Clay material factory (for BuildingScene) ─────────────────────────────
+function useClay(color = '#EBEBEB', roughness = 0.82, metalness = 0.05) {
+  return useMemo(
+    () => new THREE.MeshStandardMaterial({ color, roughness, metalness }),
+    [color, roughness, metalness],
+  )
+}
+
+function ClayFoundation() {
+  const mat  = useClay('#CCC4B8', 0.88, 0.02)  // warm concrete
+  const mat2 = useClay('#C4BDB0', 0.90, 0.02)
+  return (
+    <group>
+      <mesh receiveShadow position={[0,-0.08,0]} material={mat}><boxGeometry args={[9.0,0.16,7.0]}/></mesh>
+      <mesh receiveShadow position={[0,-0.18,0]} material={mat2}><boxGeometry args={[9.6,0.12,7.6]}/></mesh>
+    </group>
+  )
+}
+
+function ClaySawtoothBuilding({ position=[0,0,0] }) {
+  const wallMat  = useClay('#F2EDE4', 0.80, 0.04)  // warm cream
+  const roofMat  = useMemo(() => new THREE.MeshStandardMaterial({
+    color:'#D8D4CC', roughness:0.65, metalness:0.12,
+    polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2,
+  }), [])
+  const ridgeMat = useMemo(() => new THREE.MeshStandardMaterial({ color:'#A0A8B4', roughness:0.45, metalness:0.55 }), [])
+  const glazeMat = useMemo(() => new THREE.MeshStandardMaterial({ color:'#7AAEC8', roughness:0.25, metalness:0.35, envMapIntensity:1.6 }), [])
+
+  const roofGeo = useMemo(() => {
+    const W=3.2, D=3.8, bays=3, bayW=W/bays
+    const verts=[], idx=[]
+    for (let b=0;b<bays;b++) {
+      const x0=-W/2+b*bayW, x1=x0+bayW*0.72, x2=x0+bayW
+      const yTop=0.70, y1=0.55
+      const base=verts.length/3
+      verts.push(x0,0,0, x1,yTop,0, x2,y1,0, x2,0,0)
+      verts.push(x0,0,D, x1,yTop,D, x2,y1,D, x2,0,D)
+      idx.push(base,base+1,base+5, base,base+5,base+4)
+      idx.push(base+1,base+2,base+6, base+1,base+6,base+5)
+      idx.push(base,base+4,base+7, base,base+7,base+3)
+      idx.push(base+2,base+3,base+7, base+2,base+7,base+6)
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts), 3))
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    return g
+  }, [])
+
+  return (
+    <group position={position}>
+      <mesh castShadow receiveShadow material={wallMat}><boxGeometry args={[3.2,1.10,3.8]}/></mesh>
+      {/* 0.58 instead of 0.55 — lifts roof 30mm clear of wall top to prevent z-fight */}
+      <mesh castShadow geometry={roofGeo} material={roofMat} position={[0,0.58,-1.9]}/>
+      {[0,1,2].map(i=>(
+        <mesh key={i} castShadow material={ridgeMat}
+          position={[-1.6+i*(3.2/3)+(3.2/3)*0.72, 0.58+0.70+0.04, 0]}>
+          <boxGeometry args={[0.06,0.08,3.82]}/>
+        </mesh>
+      ))}
+      {[0,1,2].map(i=>(
+        <mesh key={i} castShadow material={glazeMat}
+          position={[-1.6+i*(3.2/3)+(3.2/3)*0.72-0.04, 0.58+0.35, 0]}
+          rotation={[0,0,Math.atan2(0.70,(3.2/3)*0.28)]}>
+          <boxGeometry args={[0.01,0.48,3.80]}/>
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+function ClayShed({ position=[0,0,0] }) {
+  const wallMat  = useClay('#E8ECF0', 0.75, 0.06)  // cool blue-grey
+  const roofMat  = useMemo(() => new THREE.MeshStandardMaterial({ color:'#B8C8D4', roughness:0.50, metalness:0.38, envMapIntensity:1.2 }), [])
+  const ridgeMat = useMemo(() => new THREE.MeshStandardMaterial({ color:'#8AAABF', roughness:0.35, metalness:0.60 }), [])
+  const slabMat  = useClay('#D4CFC8', 0.90, 0.02)  // warm concrete
+
+  const shedWallGeo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(4.0,1.2,80,4)
+    const pos = g.attributes.position
+    for (let i=0;i<pos.count;i++) pos.setZ(i, Math.sin(pos.getX(i)*Math.PI*11)*0.028)
+    g.computeVertexNormals()
+    return g
+  }, [])
+
+  return (
+    <group position={position}>
+      <mesh receiveShadow material={slabMat}><boxGeometry args={[4.0,0.10,2.8]}/></mesh>
+      {/* y=0.72 raises bottom to 0.72-0.6=0.12, clear of slab top at 0.05; z=±1.36 avoids end-wall edges */}
+      <mesh castShadow geometry={shedWallGeo} material={wallMat} position={[0,0.72,1.36]}/>
+      <mesh castShadow geometry={shedWallGeo} material={wallMat} position={[0,0.72,-1.36]} rotation={[0,Math.PI,0]}/>
+      <mesh castShadow material={wallMat} position={[-2.0,0.65,0]}><boxGeometry args={[0.06,1.30,2.72]}/></mesh>
+      <mesh castShadow material={wallMat} position={[ 2.0,0.65,0]}><boxGeometry args={[0.06,1.30,2.72]}/></mesh>
+      <mesh castShadow material={roofMat} position={[-0.7,1.26,0]} rotation={[0,0,-0.38]}><boxGeometry args={[1.52,0.06,2.84]}/></mesh>
+      <mesh castShadow material={roofMat} position={[ 0.7,1.26,0]} rotation={[0,0, 0.38]}><boxGeometry args={[1.52,0.06,2.84]}/></mesh>
+      <mesh castShadow material={ridgeMat} position={[0,1.44,0]}><boxGeometry args={[0.10,0.10,2.88]}/></mesh>
+    </group>
+  )
+}
+
+function ClaySilo({ position=[0,0,0], height=2.8, radius=0.46 }) {
+  const bodyMat  = useClay('#EDE8DC', 0.78, 0.06)  // warm cream
+  // accent rings: steel blue, metallic
+  const ringMat  = useMemo(() => new THREE.MeshStandardMaterial({ color:'#4A7FA0', roughness:0.28, metalness:0.72, envMapIntensity:1.8 }), [])
+  const capMat   = useMemo(() => new THREE.MeshStandardMaterial({ color:'#C0CAD4', roughness:0.50, metalness:0.40 }), [])
+  const skirtMat = useClay('#D8D4CC', 0.82, 0.04)
+  const rings = useMemo(() => { const r=[]; for(let y=0.3;y<height-0.5;y+=0.45) r.push(y); return r }, [height])
+  return (
+    <group position={position}>
+      <mesh castShadow receiveShadow material={bodyMat} position={[0,height/2,0]}><cylinderGeometry args={[radius,radius*1.04,height,32]}/></mesh>
+      {rings.map((y,i)=>(
+        <mesh key={i} castShadow material={ringMat} position={[0,y,0]}><torusGeometry args={[radius+0.01,0.025,8,32]}/></mesh>
+      ))}
+      <mesh castShadow material={capMat} position={[0,height+0.28,0]}><coneGeometry args={[radius+0.06,0.56,32]}/></mesh>
+      <mesh castShadow material={skirtMat} position={[0,0.22,0]}><cylinderGeometry args={[radius*1.08,radius*1.14,0.44,32]}/></mesh>
+    </group>
+  )
+}
+
+// SpinningVent must be a top-level component so React identity is stable
+function SpinningVent({ finMat, domeMat }) {
+  const ref = useRef()
+  useFrame(({ clock }) => { if (ref.current) ref.current.rotation.y = clock.elapsedTime * 0.9 })
+  const fins = useMemo(() =>
+    Array.from({length:16},(_,i)=>({
+      angle:(i/16)*Math.PI*2,
+      x:Math.cos((i/16)*Math.PI*2)*0.28,
+      z:Math.sin((i/16)*Math.PI*2)*0.28,
+    }))
+  , [])
+  return (
+    <group ref={ref}>
+      {fins.map((f,i)=>(
+        <mesh key={i} castShadow material={finMat} position={[f.x,0.24,f.z]} rotation={[0.18,f.angle+0.4,-0.22]}>
+          <boxGeometry args={[0.05,0.36,0.14]}/>
+        </mesh>
+      ))}
+      <mesh castShadow material={domeMat} position={[0,0.50,0]}>
+        <sphereGeometry args={[0.22,16,10,0,Math.PI*2,0,Math.PI*0.55]}/>
+      </mesh>
+    </group>
+  )
+}
+
+function ClayVentilator({ position=[0,0,0], scale=1 }) {
+  const baseMat = useClay('#D4D0C8', 0.82, 0.08)
+  // fins: brushed steel blue
+  const finMat  = useMemo(() => new THREE.MeshStandardMaterial({ color:'#6888A4', roughness:0.32, metalness:0.68, envMapIntensity:1.5 }), [])
+  // dome: clearcoat gloss
+  const domeMat = useMemo(() => new THREE.MeshPhysicalMaterial({ color:'#D8E8F0', roughness:0.18, metalness:0.22, clearcoat:0.95, clearcoatRoughness:0.08, envMapIntensity:2.0 }), [])
+  return (
+    <group position={position} scale={scale}>
+      <mesh castShadow material={baseMat} position={[0,0.06,0]}><cylinderGeometry args={[0.38,0.42,0.12,24]}/></mesh>
+      <mesh castShadow material={baseMat} position={[0,0.16,0]}><cylinderGeometry args={[0.20,0.22,0.20,24]}/></mesh>
+      <SpinningVent finMat={finMat} domeMat={domeMat}/>
+    </group>
+  )
+}
+
+function ClayIBeam({ position=[0,0,0], rotation=[0,0,0], length=1.8 }) {
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color:'#7090AC', roughness:0.35, metalness:0.62, envMapIntensity:1.4 }), [])
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh castShadow material={mat}><boxGeometry args={[0.28,0.04,length]}/></mesh>
+      <mesh castShadow material={mat} position={[0,-0.14,0]}><boxGeometry args={[0.04,0.28,length]}/></mesh>
+      <mesh castShadow material={mat} position={[0,-0.28,0]}><boxGeometry args={[0.28,0.04,length]}/></mesh>
+    </group>
+  )
+}
+
+function ClayCChannel({ position=[0,0,0], rotation=[0,0,0], length=1.4 }) {
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color:'#8AAABB', roughness:0.38, metalness:0.55, envMapIntensity:1.3 }), [])
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh castShadow material={mat}><boxGeometry args={[0.04,0.24,length]}/></mesh>
+      <mesh castShadow material={mat} position={[0.12,0.10,0]}><boxGeometry args={[0.24,0.04,length]}/></mesh>
+      <mesh castShadow material={mat} position={[0.12,-0.10,0]}><boxGeometry args={[0.24,0.04,length]}/></mesh>
+    </group>
+  )
+}
+
+function ClayChimney({ position=[0,0,0], height=1.6 }) {
+  const mat  = useClay('#D4CCB8', 0.84, 0.03)  // warm sand
+  const capM = useMemo(() => new THREE.MeshStandardMaterial({ color:'#8898A8', roughness:0.42, metalness:0.48 }), [])
+  return (
+    <group position={position}>
+      <mesh castShadow material={mat} position={[0,height/2,0]}><cylinderGeometry args={[0.14,0.16,height,16]}/></mesh>
+      <mesh castShadow material={capM} position={[0,height+0.06,0]}><cylinderGeometry args={[0.20,0.14,0.12,16]}/></mesh>
+    </group>
+  )
+}
+
+function FactoryContents() {
+  const boxMat    = useMemo(() => new THREE.MeshStandardMaterial({ color:'#DDD8CC', roughness:0.88, metalness:0.02 }), [])
+  const bridgeMat = useMemo(() => new THREE.MeshStandardMaterial({ color:'#8AAABB', roughness:0.40, metalness:0.52 }), [])
+  const pillarMat = useMemo(() => new THREE.MeshStandardMaterial({ color:'#6888A0', roughness:0.38, metalness:0.58 }), [])
+  return (
+    <>
+      <Environment preset="warehouse" />
+      <ambientLight intensity={0.65} color="#FFF8F0"/>
+      <directionalLight position={[6,9,5]} intensity={2.0} color="#FFF8EE" castShadow
+        shadow-mapSize-width={2048} shadow-mapSize-height={2048}
+        shadow-camera-near={0.5} shadow-camera-far={40}
+        shadow-camera-left={-10} shadow-camera-right={10}
+        shadow-camera-top={10} shadow-camera-bottom={-10}
+        shadow-radius={10} shadow-bias={-0.001}/>
+      <directionalLight position={[-5,2,-3]} intensity={0.55} color="#B8D4E8"/>
+      <pointLight position={[0,4,2]} intensity={0.8} color="#4A90D0" distance={14}/>
+      <hemisphereLight args={['#EEF2F8','#C8C4B8',0.40]}/>
+
+      <ClayFoundation/>
+      <ClaySawtoothBuilding position={[-1.2,0.08,0.2]}/>
+      <ClayVentilator position={[-1.8,1.64,0.3]} scale={0.7}/>
+      <ClayVentilator position={[-0.6,1.64,-0.2]} scale={0.55}/>
+      <ClayShed position={[2.4,0.08,-0.1]}/>
+      <ClayVentilator position={[2.4,1.56,0]} scale={0.6}/>
+      <ClaySilo position={[-3.2,0.08,-1.8]} height={3.2} radius={0.52}/>
+      <ClaySilo position={[-2.2,0.08,-2.0]} height={2.6} radius={0.42}/>
+      <ClayChimney position={[-0.2,1.14,-1.60]} height={1.4}/>
+      <ClayChimney position={[1.4,0.08,-2.2]} height={1.8}/>
+
+      <mesh castShadow receiveShadow material={bridgeMat} position={[0.84,0.72,0.05]}><boxGeometry args={[1.40,0.08,0.80]}/></mesh>
+      {[-0.5,0.5].map((x,i)=>(
+        <mesh key={i} castShadow material={pillarMat} position={[0.84+x*0.5,0.38,0.05]}><boxGeometry args={[0.06,0.72,0.06]}/></mesh>
+      ))}
+
+      <ClayIBeam position={[3.8,0.80,1.8]}  rotation={[0.08, 0.3, 0.12]}  length={2.0}/>
+      <ClayIBeam position={[-3.6,1.10,2.0]} rotation={[-0.06,-0.4,-0.08]} length={1.6}/>
+      <ClayIBeam position={[0.4,1.50,3.0]}  rotation={[0.04, 0.18,0.06]}  length={1.4}/>
+      <ClayCChannel position={[3.2,0.40,2.4]}  rotation={[0.10, 0.5, 0.18]} length={1.2}/>
+      <ClayCChannel position={[-3.0,0.60,2.2]} rotation={[-0.08,-0.6,0.14]} length={1.4}/>
+
+      {[[-2.8,0.16,0.8],[2.8,0.16,1.2],[1.6,0.16,-2.4],[-0.8,0.16,-2.6]].map(([x,y,z],i)=>(
+        <mesh key={i} castShadow receiveShadow material={boxMat} position={[x,y,z]}><boxGeometry args={[0.36,0.32,0.44]}/></mesh>
+      ))}
+    </>
+  )
+}
+
+function BuildingScene() {
+  return (
+    <Canvas
+      camera={{ fov:38, near:0.1, far:80, position:[9.5,6.0,9.5] }}
+      gl={{ antialias:true, alpha:true, toneMapping:THREE.ACESFilmicToneMapping, toneMappingExposure:1.20, outputColorSpace:THREE.SRGBColorSpace, powerPreference:'low-power' }}
+      shadows
+      dpr={[1,1.5]}
+      style={{ width:'100%', height:'100%' }}
+    >
+      <FactoryContents/>
+      <OrbitControls autoRotate autoRotateSpeed={0.3} enablePan={false}
+        minPolarAngle={Math.PI/6} maxPolarAngle={Math.PI/2.4}
+        minDistance={8} maxDistance={22} target={[0,0.8,0]}/>
+    </Canvas>
+  )
+}
+
+
 function TransitionStatement() {
+  const sectionRef = useRef()
+  const glowRef    = useRef()
+  const [visible,  setVisible]  = useState(false)
+  const [wordIdx,  setWordIdx]  = useState(0)
+  const [exiting,  setExiting]  = useState(false)
+
+  const CYCLE = ['strength.', 'precision.', 'durability.', 'excellence.']
+
+  useEffect(() => {
+    const obs = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) setVisible(true) },
+      { threshold: 0.15 }
+    )
+    if (sectionRef.current) obs.observe(sectionRef.current)
+    return () => obs.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!visible) return
+    const t = setInterval(() => {
+      setExiting(true)
+      setTimeout(() => {
+        setWordIdx(i => (i + 1) % CYCLE.length)
+        setExiting(false)
+      }, 340)
+    }, 2800)
+    return () => clearInterval(t)
+  }, [visible])
+
+  useEffect(() => {
+    const section = sectionRef.current
+    const glow    = glowRef.current
+    if (!section || !glow) return
+    const onMove = (e) => {
+      const r = section.getBoundingClientRect()
+      glow.style.background = `radial-gradient(700px circle at ${e.clientX-r.left}px ${e.clientY-r.top}px,rgba(79,142,247,0.10) 0%,rgba(139,92,246,0.05) 45%,transparent 70%)`
+    }
+    const onLeave = () => { glow.style.background = 'transparent' }
+    section.addEventListener('mousemove', onMove)
+    section.addEventListener('mouseleave', onLeave)
+    return () => { section.removeEventListener('mousemove', onMove); section.removeEventListener('mouseleave', onLeave) }
+  }, [])
+
+  const L1 = 'Engineered for '
+  const L2 = 'Built for every '
+  const d1  = 0
+  const dW1 = L1.length * 26
+  const d2  = dW1 + 180
+  const dW2 = d2 + L2.length * 26
+
   return (
     <section
-      className="relative h-screen flex items-center justify-start px-8 md:px-20"
+      ref={sectionRef}
+      className="relative h-screen flex items-center justify-start px-8 md:px-20 overflow-hidden"
       style={{ zIndex: 10 }}
     >
-      <div className="max-w-2xl">
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="ts-orb ts-orb-1" />
+        <div className="ts-orb ts-orb-2" />
+        <div className="ts-orb ts-orb-3" />
+      </div>
+      <div ref={glowRef} className="absolute inset-0 pointer-events-none" style={{ transition:'background 0.15s ease' }} />
+      <div className="relative w-full flex items-center gap-8 md:gap-16">
+        <div className="flex-1" style={{ minWidth:0, maxWidth:'52%' }}>
         <h2
           className="font-sora font-black text-slate-900 leading-[1.08]"
-          style={{ fontSize: 'clamp(3rem, 6.5vw, 6rem)' }}
+          style={{ fontSize:'clamp(3rem,6.5vw,6rem)' }}
         >
-          Engineered for{' '}
-          <span
-            style={{
-              background: 'linear-gradient(135deg, #4f8ef7 0%, #8b5cf6 60%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-            }}
-          >
-            strength.
+          <SplitWords text={L1} baseDelay={d1} visible={visible} />
+          <span style={{ display:'inline-block', overflow:'hidden', verticalAlign:'bottom', paddingBottom:'0.06em' }}>
+            <span key={wordIdx} className={`shimmer-blue inline-block ${exiting ? 'ts-word-exit' : 'ts-word-enter'}`}>
+              {CYCLE[wordIdx]}
+            </span>
           </span>
           <br />
-          Built for every{' '}
+          <SplitWords text={L2} baseDelay={d2} visible={visible} />
           <span
+            className="shimmer-cyan inline-block"
             style={{
-              background: 'linear-gradient(135deg, #8b5cf6 0%, #22d3ee 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
+              opacity: visible ? 1 : 0,
+              transform: visible ? 'translateY(0)' : 'translateY(52px)',
+              transition:`opacity 0.5s ease ${dW2}ms,transform 0.6s cubic-bezier(0.22,1,0.36,1) ${dW2}ms`,
             }}
-          >
-            season.
-          </span>
+          >season.</span>
         </h2>
+        </div>
+        <div className="hidden md:flex flex-1 items-center justify-center" style={{ height:440, minWidth:0 }}>
+          <BuildingScene />
+        </div>
       </div>
     </section>
   )
@@ -645,7 +974,7 @@ function ProductsSection() {
         </p>
       </div>
 
-      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         {products.map(p => (
           <ProductCard key={p.title} {...p} />
         ))}
@@ -938,6 +1267,54 @@ export default function Overlay() {
           from { transform: translateX(0); }
           to   { transform: translateX(-50%); }
         }
+        @keyframes shimmer {
+          0%   { background-position: -200% center; }
+          100% { background-position:  200% center; }
+        }
+        .shimmer-blue {
+          background: linear-gradient(90deg, #4f8ef7 0%, #8b5cf6 35%, #c4b5fd 50%, #8b5cf6 65%, #4f8ef7 100%);
+          background-size: 200% auto;
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          animation: shimmer 4s linear infinite;
+        }
+        .shimmer-cyan {
+          background: linear-gradient(90deg, #8b5cf6 0%, #22d3ee 35%, #a5f3fc 50%, #22d3ee 65%, #8b5cf6 100%);
+          background-size: 200% auto;
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          animation: shimmer 4s linear infinite 0.8s;
+        }
+        @keyframes tsWordEnter {
+          from { opacity:0; transform:translateY(90%) skewY(4deg); }
+          to   { opacity:1; transform:translateY(0)   skewY(0);    }
+        }
+        @keyframes tsWordExit {
+          from { opacity:1; transform:translateY(0)    skewY(0);   }
+          to   { opacity:0; transform:translateY(-90%) skewY(-4deg); }
+        }
+        .ts-word-enter { animation: tsWordEnter 0.42s cubic-bezier(0.22,1,0.36,1) forwards; }
+        .ts-word-exit  { animation: tsWordExit  0.32s ease-in forwards; }
+        @keyframes orbFloat1 {
+          0%,100% { transform:translate(0,0) scale(1); }
+          33%     { transform:translate(80px,-60px) scale(1.08); }
+          66%     { transform:translate(-40px,50px) scale(0.94); }
+        }
+        @keyframes orbFloat2 {
+          0%,100% { transform:translate(0,0) scale(1); }
+          33%     { transform:translate(-70px,40px) scale(0.92); }
+          66%     { transform:translate(50px,-70px) scale(1.1); }
+        }
+        @keyframes orbFloat3 {
+          0%,100% { transform:translate(0,0) scale(1); }
+          50%     { transform:translate(60px,80px) scale(0.9); }
+        }
+        .ts-orb { position:absolute; border-radius:50%; pointer-events:none; }
+        .ts-orb-1 { width:500px; height:500px; background:radial-gradient(circle,rgba(79,142,247,0.18) 0%,transparent 70%); filter:blur(72px); top:-8%; right:8%; animation:orbFloat1 14s ease-in-out infinite; }
+        .ts-orb-2 { width:380px; height:380px; background:radial-gradient(circle,rgba(139,92,246,0.16) 0%,transparent 70%); filter:blur(60px); bottom:4%; right:4%; animation:orbFloat2 18s ease-in-out infinite; }
+        .ts-orb-3 { width:300px; height:300px; background:radial-gradient(circle,rgba(34,211,238,0.13) 0%,transparent 70%); filter:blur(70px); top:38%; right:28%; animation:orbFloat3 11s ease-in-out infinite; }
       `}</style>
 
       <div className="relative" style={{ zIndex: 10 }}>

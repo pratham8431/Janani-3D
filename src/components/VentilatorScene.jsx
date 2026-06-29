@@ -31,14 +31,18 @@ import { Environment } from '@react-three/drei'
 import * as THREE from 'three'
 
 /* ── Adjustable constants ──────────────────────────────────────────────────── */
-const SPIN_SPEED  = 0.025
+const SPIN_BASE   = 0.022   // calm-wind baseline
+const GUST_A      = 0.018   // primary gust amplitude  (slow swell)
+const GUST_F1     = 0.31    // primary gust frequency  (rad/s)
+const GUST_A2     = 0.009   // secondary gust amplitude (faster flutter)
+const GUST_F2     = 0.73    // secondary gust frequency
 const N_FINS      = 32
 const FIN_COLS    = 8      // vertices across blade width (8 cols = smooth cup)
 const FIN_ROWS    = 52     // vertices along blade spine
 const FIN_HALF_W  = 0.058  // blade half-width in tangential dir → 32 blades ≈ overlap
-const FIN_BOW     = 0.030  // max radial (outward) bow at blade centre — the "cup"
+const FIN_BOW     = 0.040  // max radial (outward) bow at blade centre — the "cup"
 const PITCH_DEG   = 35     // aerodynamic pitch: blade tilted 35° from horizontal
-const FIN_H       = 0.76   // turbine dome height (metres in model units)
+const FIN_H       = 1.02   // turbine dome height (metres in model units)
 const SHAFT_R     = 0.040  // hub shaft radius
 
 const FLASH_BOTTOM_Y = 0.04
@@ -47,18 +51,22 @@ const FLASH_R_BOT    = 0.40
 const FLASH_R_TOP    = 0.28
 const TURBINE_BASE_Y = FLASH_BOTTOM_Y + FLASH_H   // = 0.34
 
-/* ── Blade S-curve spine (module-level; no GL context needed) ──────────────── */
+/* ── Blade spine — CatmullRomCurve3 (interpolates through every point) ──────── */
 //
-//  XY plane only (Z = 0).  X = radial distance, Y = height.
-//  P0 → apex near axis, pulls far out to the "shoulder" via P1,
-//  hangs wide at the "belly" via P2, then meets the base ring at P3.
+//  7-point profile matched to the real turbo-ventilator silhouette:
+//   Crown  (P0→P2): dome opens smoothly from tight apex to peak width
+//   Sides  (P2→P4): nearly straight, only 0.04 r-drop over 40% of height
+//   Base   (P4→P6): sharp inward sweep to the collar
 //
-const BLADE_CURVE = new THREE.CubicBezierCurve3(
-  new THREE.Vector3(0.04, FIN_H,        0),   // P0 — apex  (r≈0,  y=top)
-  new THREE.Vector3(0.76, FIN_H * 0.85, 0),   // P1 — shoulder (pulls out fast)
-  new THREE.Vector3(0.58, FIN_H * 0.10, 0),   // P2 — belly    (wide near base)
-  new THREE.Vector3(0.26, 0,            0),   // P3 — base ring (r=0.26, y=0)
-)
+const BLADE_CURVE = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.04, FIN_H,         0),  // P0 — apex (tight at crown)
+  new THREE.Vector3(0.38, FIN_H * 0.84,  0),  // P1 — dome begins opening
+  new THREE.Vector3(0.54, FIN_H * 0.65,  0),  // P2 — peak width (upper-mid)
+  new THREE.Vector3(0.52, FIN_H * 0.45,  0),  // P3 — near-straight upper side
+  new THREE.Vector3(0.50, FIN_H * 0.25,  0),  // P4 — near-straight lower side
+  new THREE.Vector3(0.36, FIN_H * 0.10,  0),  // P5 — base curve begins
+  new THREE.Vector3(0.26, 0,             0),  // P6 — base collar
+])
 
 /* ── Radius-at-height lookup sampled from the Bézier ──────────────────────── */
 const _SPINE_PTS = BLADE_CURVE.getPoints(300)   // Vector3[301]  x=r, y=h
@@ -226,14 +234,37 @@ function TurbineHead() {
       clearcoatRoughness: 0.10,
       side: THREE.DoubleSide,
       envMapIntensity: 2.6,
+      // Anisotropy: light streaks vertically along the vane length
+      anisotropy: 1.0,
+      anisotropyRotation: Math.PI / 2,
     }),
     [],
   )
 
   const bladeGeo = useBladeGeo()
 
-  useFrame(() => {
-    if (ref.current) ref.current.rotation.y += SPIN_SPEED
+  // Solid dome body — LatheGeometry spun from the blade spine curve.
+  // Sits at ~94% of the spine radius so the vanes protrude visibly outward.
+  // Capped at the top with a (0, FIN_H) point and closed at the base collar.
+  const bodyGeo = useMemo(() => {
+    const spine = BLADE_CURVE.getPoints(80)
+    const pts = [
+      new THREE.Vector2(0,             FIN_H + 0.006),   // top cap centre
+      new THREE.Vector2(SHAFT_R,       FIN_H),            // apex ring around shaft
+      ...spine.map(p => new THREE.Vector2(p.x * 0.94, p.y)),
+      new THREE.Vector2(FLASH_R_TOP,   0),                // seat on base collar
+    ]
+    return new THREE.LatheGeometry(pts, 80)
+  }, [])
+
+  useFrame(({ clock }) => {
+    if (!ref.current) return
+    const t = clock.elapsedTime
+    // Two overlapping sine waves → irregular wind-gust rhythm
+    const gust = SPIN_BASE
+      + Math.sin(t * GUST_F1) * GUST_A
+      + Math.sin(t * GUST_F2) * GUST_A2
+    ref.current.rotation.y += Math.max(0.004, gust)
   })
 
   return (
@@ -254,6 +285,9 @@ function TurbineHead() {
         <cylinderGeometry args={[FLASH_R_TOP - 0.005, FLASH_R_TOP + 0.004, 0.022, 56]} />
       </mesh>
 
+      {/* ── Solid dome body (blades protrude from this surface) ── */}
+      <mesh geometry={bodyGeo} material={hubMat} castShadow />
+
       {/* ── 32 S-curve pitched blades ── */}
       {Array.from({ length: N_FINS }, (_, i) => (
         <mesh
@@ -265,27 +299,6 @@ function TurbineHead() {
         />
       ))}
 
-      {/* ── Structural rings + 4 radial spokes each ── */}
-      {RING_DEFS.map(({ y, r }, ri) => {
-        const armLen = Math.max(0.01, r - SHAFT_R - 0.015)
-        const armMid = SHAFT_R + 0.015 + armLen / 2
-        return (
-          <group key={ri}>
-            {/* Hoop ring */}
-            <mesh material={hubMat} position={[0, y, 0]} castShadow>
-              <torusGeometry args={[r, 0.014, 10, 80]} />
-            </mesh>
-            {/* 4 radial spokes */}
-            {Array.from({ length: 4 }, (_, si) => (
-              <group key={si} rotation={[0, (si / 4) * Math.PI * 2, 0]}>
-                <mesh material={hubMat} position={[armMid, y, 0]} castShadow>
-                  <boxGeometry args={[armLen, 0.009, 0.009]} />
-                </mesh>
-              </group>
-            ))}
-          </group>
-        )
-      })}
 
       {/* ── Top dome cap (hemisphere) ── */}
       <mesh material={hubMat} position={[0, FIN_H, 0]} castShadow>
@@ -296,6 +309,34 @@ function TurbineHead() {
       <mesh material={hubMat} position={[0, FIN_H + 0.072, 0]} castShadow>
         <sphereGeometry args={[0.026, 18, 12]} />
       </mesh>
+
+      {/* ── Top-cap rivet ring — 16 rivets around the dome base ── */}
+      {Array.from({ length: 16 }, (_, i) => {
+        const a = (i / 16) * Math.PI * 2
+        const r = 0.084   // just outside the dome sphere radius (0.072)
+        return (
+          <mesh key={`rtop-${i}`} material={hubMat}
+            position={[Math.cos(a) * r, FIN_H - 0.008, Math.sin(a) * r]}
+            castShadow
+          >
+            <cylinderGeometry args={[0.007, 0.007, 0.014, 8]} />
+          </mesh>
+        )
+      })}
+
+      {/* ── Bottom hub rivet ring — 24 rivets around the base hoop ── */}
+      {Array.from({ length: 24 }, (_, i) => {
+        const a = (i / 24) * Math.PI * 2
+        const r = RING_DEFS[0].r   // matches the base structural ring radius
+        return (
+          <mesh key={`rbot-${i}`} material={hubMat}
+            position={[Math.cos(a) * r, RING_DEFS[0].y + 0.018, Math.sin(a) * r]}
+            castShadow
+          >
+            <cylinderGeometry args={[0.007, 0.007, 0.014, 8]} />
+          </mesh>
+        )
+      })}
 
     </group>
   )

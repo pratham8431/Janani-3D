@@ -22,6 +22,7 @@ import {
   Trail,
 } from '@react-three/drei'
 import * as THREE from 'three'
+import { TurboVentilator } from './VentilatorScene'
 
 // ─── Shared scroll state (written by App.js via ref) ─────────────────────────
 export const scrollState = { progress: 0, phase: 0 }
@@ -63,8 +64,7 @@ function CameraRig({ mousePos }) {
 //  INDUSTRIAL BUILDING  (procedural factory shed – no external GLTF needed)
 //  Built from primitive box/ring shapes → MeshPhysicalMaterial for steel sheen
 // ─────────────────────────────────────────────────────────────────────────────
-function IndustrialBuilding({ mousePos }) {
-  const groupRef = useRef()
+function IndustrialBuilding({ mousePos, groupRef }) {
 
   // Structural steel – silver metallic
   const steelMat = useMemo(() => new THREE.MeshPhysicalMaterial({
@@ -115,8 +115,11 @@ function IndustrialBuilding({ mousePos }) {
       1.6,
       zoomPhase > 0.8 ? 1 - (zoomPhase - 0.8) * 5 : zoomPhase
     )
+    // Shrink + dim building as ventilator extracts (scroll 0.58 → 0.83)
+    const extractFade = Math.min(Math.max((p - 0.58) / 0.25, 0), 1)
+    const finalScale = targetScale * THREE.MathUtils.lerp(1.0, 0.50, extractFade * extractFade)
     groupRef.current.scale.setScalar(
-      THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, 0.05)
+      THREE.MathUtils.lerp(groupRef.current.scale.x, finalScale, 0.05)
     )
 
     // Phase 2: drift to the right so product cards can appear on the left
@@ -438,9 +441,62 @@ function SteelBeam() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+//  EXTRACTION VENTILATOR
+//  Lives at scene root so it can break free of the building group.
+//
+//  Phase 0  (scroll < 0.58)  : sits on the factory ridge cap, tracks the
+//                               building group's world transform every frame.
+//  Phase 1  (scroll 0.58→0.83): flies toward camera centre, scales up to hero.
+//  Smoothstep easing on the transition keeps it from snapping.
+// ─────────────────────────────────────────────────────────────────────────────
+function ExtractionVentilator({ buildingRef }) {
+  const ref  = useRef()
+  const _tmp = useMemo(() => new THREE.Vector3(), [])
+
+  useFrame(() => {
+    if (!ref.current || !buildingRef.current) return
+
+    const p   = scrollState.progress
+    const raw = Math.max((p - 0.58) / 0.25, 0)
+    const t   = Math.min(raw, 1)
+    const e   = t * t * (3 - 2 * t)   // smoothstep
+
+    if (e < 0.01) {
+      // ── Track ridge cap in world space ──────────────────────────────────
+      // Ridge cap local position inside the building group is [0, 1.02, 0]
+      _tmp.set(0, 1.02, 0)
+      buildingRef.current.localToWorld(_tmp)
+      ref.current.position.copy(_tmp)
+      ref.current.rotation.y = buildingRef.current.rotation.y
+      ref.current.scale.setScalar(0.18)
+    } else {
+      // ── Fly toward camera centre ─────────────────────────────────────────
+      const LF = 0.055   // lerp factor (smooth deceleration)
+      ref.current.position.x = THREE.MathUtils.lerp(ref.current.position.x,  0.0,  LF)
+      ref.current.position.y = THREE.MathUtils.lerp(ref.current.position.y, -0.15, LF)
+      ref.current.position.z = THREE.MathUtils.lerp(ref.current.position.z,  2.2,  LF)
+      // Rotate back to neutral while flying in
+      ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y,  0.0,  0.04)
+      // Scale from rooftop-tiny (0.18) up to hero size (0.72)
+      const tgtScale = THREE.MathUtils.lerp(0.18, 0.72, e)
+      ref.current.scale.setScalar(
+        THREE.MathUtils.lerp(ref.current.scale.x, tgtScale, LF)
+      )
+    }
+  })
+
+  return (
+    <group ref={ref}>
+      <TurboVentilator />
+    </group>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 //  MAIN SCENE CONTENTS
 // ─────────────────────────────────────────────────────────────────────────────
 function SceneContents({ mousePos }) {
+  const buildingRef = useRef()
   return (
     <>
       {/* ── Environment (baked HDR for reflections) ── */}
@@ -474,7 +530,10 @@ function SceneContents({ mousePos }) {
       <SteelCoil />
 
       {/* ── Industrial Building ── */}
-      <IndustrialBuilding mousePos={mousePos} />
+      <IndustrialBuilding mousePos={mousePos} groupRef={buildingRef} />
+
+      {/* ── Ventilator: sits on ridge, then extracts toward camera on scroll ── */}
+      <ExtractionVentilator buildingRef={buildingRef} />
 
       {/* ── Camera Rig (no DOM element) ── */}
       <CameraRig mousePos={mousePos} />

@@ -17,6 +17,7 @@ import { useRef, useMemo } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { TurboVentilator } from './VentilatorScene'
 import { Environment } from '@react-three/drei'
+import { scrollState } from './Experience'
 import * as THREE from 'three'
 
 // ── Material factory ──────────────────────────────────────────────────────────
@@ -35,7 +36,7 @@ function useMetal(color = '#c8d4dc', roughness = 0.12) {
 }
 
 // ── Corrugated roofing sheet ──────────────────────────────────────────────────
-function CorrugatedSheet({ width = 1.3, height = 0.55 }) {
+export function CorrugatedSheet({ width = 1.3, height = 0.55 }) {
   const mat = useMetal('#c5cfd8', 0.14)
   const geo = useMemo(() => {
     const g = new THREE.PlaneGeometry(width, height, 90, 5)
@@ -56,33 +57,107 @@ function CorrugatedSheet({ width = 1.3, height = 0.55 }) {
 }
 
 // ── C-Purlin ──────────────────────────────────────────────────────────────────
-function CPurlin() {
-  const mat = useMetal('#cdd5de', 0.11)
-  const L = 1.0, t = 0.04, h = 0.24, f = 0.12
+// True C-channel cross-section extruded along Z:
+//   Web (H) — vertical face
+//   Top flange (B) — extends right from top of web
+//   Bottom flange (B) — extends right from bottom of web
+//   Lips (lip) — short vertical returns pointing inward (toward each other)
+export function CPurlin() {
+  const mat = useMetal('#cdd5de', 0.10)
+  const geo = useMemo(() => {
+    const H = 0.26   // web height
+    const B = 0.13   // flange width
+    const t = 0.012  // material thickness
+    const lip = 0.04 // lip return length
+    const L = 1.10   // extrusion length
+
+    // Build cross-section path (outer boundary, clockwise from bottom-left of web)
+    const shape = new THREE.Shape()
+    // Start at bottom-left of web (outer face)
+    shape.moveTo(0, -H / 2)
+    // Bottom flange outer edge → right
+    shape.lineTo(B, -H / 2)
+    // Bottom lip — returns upward (inward)
+    shape.lineTo(B, -H / 2 + lip)
+    // Bottom flange inner edge → back to web
+    shape.lineTo(t, -H / 2 + lip)
+    // Inner face of web — travel upward
+    shape.lineTo(t,  H / 2 - lip)
+    // Top flange inner edge → right
+    shape.lineTo(B,  H / 2 - lip)
+    // Top lip — returns downward (inward)
+    shape.lineTo(B,  H / 2)
+    // Top flange outer edge → back to web
+    shape.lineTo(0,  H / 2)
+    // Outer face of web — back to start
+    shape.lineTo(0, -H / 2)
+
+    return new THREE.ExtrudeGeometry(shape, {
+      depth: L,
+      bevelEnabled: false,
+    })
+  }, [])
+
+  // Centre the extruded geometry on Z so it sits at origin
   return (
-    <group>
-      <mesh material={mat} castShadow><boxGeometry args={[t, h, L]} /></mesh>
-      <mesh material={mat} position={[f / 2,  h / 2 - t / 2, 0]} castShadow><boxGeometry args={[f, t, L]} /></mesh>
-      <mesh material={mat} position={[f / 2, -(h / 2 - t / 2), 0]} castShadow><boxGeometry args={[f, t, L]} /></mesh>
+    <group position={[0, 0, -0.55]}>
+      <mesh geometry={geo} material={mat} castShadow />
     </group>
   )
 }
 
 // ── Z-Purlin ──────────────────────────────────────────────────────────────────
-function ZPurlin() {
-  const mat = useMetal('#d0d8e2', 0.10)
-  const L = 0.9, t = 0.04, h = 0.22, f = 0.10
+// True Z-section cross-section extruded along Z:
+//   Web (H) — central vertical face
+//   Top flange — extends RIGHT from top of web
+//   Bottom flange — extends LEFT from bottom of web
+//   Lips — angled stiffener returns at each flange tip
+export function ZPurlin() {
+  const mat = useMetal('#d0d8e2', 0.09)
+  const geo = useMemo(() => {
+    const H   = 0.24   // web height
+    const B   = 0.11   // flange width
+    const t   = 0.012  // material thickness
+    const lip = 0.035  // lip return length
+    const L   = 1.00   // extrusion length
+
+    const shape = new THREE.Shape()
+    // Outer profile, starting at bottom-left of bottom flange
+    shape.moveTo(-B, -H / 2)
+    // Bottom flange outer edge → rightward to web
+    shape.lineTo(0,  -H / 2)
+    // Outer face of web — upward
+    shape.lineTo(0,   H / 2)
+    // Top flange outer edge → right
+    shape.lineTo(B,   H / 2)
+    // Top lip — angled stiffener (45° return)
+    shape.lineTo(B + lip * 0.7,  H / 2 - lip * 0.7)
+    // Inner edge of top flange → back toward web
+    shape.lineTo(t,   H / 2 - lip * 0.7)
+    // Inner face of web — downward
+    shape.lineTo(t,  -H / 2 + lip * 0.7)
+    // Inner edge of bottom flange → left
+    shape.lineTo(-B + t, -H / 2 + lip * 0.7)
+    // Bottom lip — angled stiffener (45° return)
+    shape.lineTo(-B - lip * 0.7 + t, -H / 2)
+    // Back to start
+    shape.lineTo(-B, -H / 2)
+
+    return new THREE.ExtrudeGeometry(shape, {
+      depth: L,
+      bevelEnabled: false,
+    })
+  }, [])
+
   return (
-    <group>
-      <mesh material={mat} castShadow><boxGeometry args={[t, h, L]} /></mesh>
-      <mesh material={mat} position={[ f / 2,  h / 2 - t / 2, 0]} castShadow><boxGeometry args={[f, t, L]} /></mesh>
-      <mesh material={mat} position={[-f / 2, -(h / 2 - t / 2), 0]} castShadow><boxGeometry args={[f, t, L]} /></mesh>
+    <group position={[0, 0, -0.50]}>
+      <mesh geometry={geo} material={mat} castShadow />
     </group>
   )
 }
 
 // ── Hex bolt ──────────────────────────────────────────────────────────────────
-function HexBolt() {
+export function HexBolt() {
   const mat = useMetal('#9eaab4', 0.28)
   return (
     <group>
@@ -93,28 +168,47 @@ function HexBolt() {
   )
 }
 
-// ── Orbit wrapper ─────────────────────────────────────────────────────────────
-// inclination ≤ 0.45  →  objects stay within visible viewport height
-// selfRotX = 0        →  objects never tumble / flip upside-down
-function OrbitObject({ radius, speed, inclination, azimuth, phase, selfRotY = 0.010, children }) {
-  const objRef = useRef()
+// ── Static placement with floating bob ────────────────────────────────────────
+// floatPhase offsets each object's sine wave so they bob independently
+function StaticObject({ radius, angle, inclination = 0.20, rotY = 0, floatPhase = 0, children }) {
+  const innerRef = useRef()
+  const x = Math.cos(angle) * radius
+  const z = Math.sin(angle) * radius
 
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime * speed + phase
-    objRef.current.position.x = Math.cos(t) * radius
-    objRef.current.position.z = Math.sin(t) * radius
-    objRef.current.rotation.y += selfRotY
+    if (!innerRef.current) return
+    innerRef.current.position.y = Math.sin(clock.elapsedTime * 0.6 + floatPhase) * 0.18
   })
 
   return (
-    <group rotation={[inclination, azimuth, 0]}>
-      <group ref={objRef}>{children}</group>
+    <group rotation={[inclination, 0, 0]}>
+      <group ref={innerRef} position={[x, 0, z]} rotation={[0, rotY, 0]}>
+        {children}
+      </group>
     </group>
   )
 }
 
+// ── Orbital ring — rotates on Y driven by scroll progress ────────────────────
+function OrbitalRing({ children }) {
+  const ringRef = useRef()
+
+  useFrame(() => {
+    if (!ringRef.current) return
+    // Map scroll 0→1 to one full revolution (2π)
+    ringRef.current.rotation.y = scrollState.progress * Math.PI * 2
+  })
+
+  return <group ref={ringRef}>{children}</group>
+}
+
 // ── Full scene ────────────────────────────────────────────────────────────────
+// Objects fixed on a shared tilted plane, evenly spread 60° apart.
+// OrbitalRing rotates the whole arrangement on scroll.
 function SceneContents() {
+  const INCL = 0.20
+  const PI   = Math.PI
+
   return (
     <>
       <Environment preset="warehouse" />
@@ -123,37 +217,39 @@ function SceneContents() {
       <directionalLight position={[-4, 2, -3]} intensity={0.55} color="#b8ccff" />
       <pointLight       position={[0, 0, 2]}   intensity={0.30} color="#e0eaff" />
 
-      {/* ── Large corrugated sheet — sweeps left-right slowly ── */}
-      <OrbitObject radius={3.4} speed={0.22} inclination={0.18} azimuth={0.0} phase={0.0} selfRotY={0.006}>
-        <CorrugatedSheet width={1.45} height={0.60} />
-      </OrbitObject>
+      <OrbitalRing>
+        {/* ── Hex bolt — ring 1 ── */}
+        <StaticObject radius={1.8} angle={0.00} inclination={INCL} rotY={0.4} floatPhase={0.00}>
+          <HexBolt />
+        </StaticObject>
 
-      {/* ── Smaller corrugated sheet — opposite side, slightly faster ── */}
-      <OrbitObject radius={3.0} speed={0.28} inclination={-0.20} azimuth={3.14} phase={1.6} selfRotY={0.007}>
-        <CorrugatedSheet width={1.00} height={0.44} />
-      </OrbitObject>
+        {/* ── Z-Purlin — ring 2 ── */}
+        <StaticObject radius={2.2} angle={PI / 3} inclination={INCL} rotY={0.8} floatPhase={1.05}>
+          <ZPurlin />
+        </StaticObject>
 
-      {/* ── C-Purlin — upper arc ── */}
-      <OrbitObject radius={2.8} speed={0.34} inclination={0.28} azimuth={1.6} phase={0.8} selfRotY={0.012}>
-        <CPurlin />
-      </OrbitObject>
+        {/* ── C-Purlin — ring 3 ── */}
+        <StaticObject radius={2.6} angle={2 * PI / 3} inclination={INCL} rotY={-0.5} floatPhase={2.09}>
+          <CPurlin />
+        </StaticObject>
 
-      {/* ── Z-Purlin — lower arc, opposite inclination ── */}
-      <OrbitObject radius={2.9} speed={0.30} inclination={-0.24} azimuth={4.8} phase={3.8} selfRotY={0.010}>
-        <ZPurlin />
-      </OrbitObject>
+        {/* ── Small corrugated sheet — ring 4 ── */}
+        <StaticObject radius={3.0} angle={PI} inclination={INCL} rotY={0.3} floatPhase={3.14}>
+          <CorrugatedSheet width={1.00} height={0.44} />
+        </StaticObject>
 
-      {/* ── Hex bolt — small, fastest, tight orbit ── */}
-      <OrbitObject radius={2.2} speed={0.52} inclination={0.40} azimuth={2.4} phase={5.0} selfRotY={0.022}>
-        <HexBolt />
-      </OrbitObject>
+        {/* ── Large corrugated sheet — ring 5 ── */}
+        <StaticObject radius={3.4} angle={4 * PI / 3} inclination={INCL} rotY={-0.3} floatPhase={4.19}>
+          <CorrugatedSheet width={1.45} height={0.60} />
+        </StaticObject>
 
-      {/* ── Turbo ventilator — hero piece, slow wide orbit, stays upright ── */}
-      <OrbitObject radius={3.2} speed={0.18} inclination={0.10} azimuth={0.8} phase={2.6} selfRotY={0.005}>
-        <group scale={0.58} position={[0, -0.42, 0]}>
-          <TurboVentilator />
-        </group>
-      </OrbitObject>
+        {/* ── Turbo ventilator — ring 6, outermost ── */}
+        <StaticObject radius={3.8} angle={5 * PI / 3} inclination={INCL} rotY={0} floatPhase={5.24}>
+          <group scale={0.58} position={[0, -0.42, 0]}>
+            <TurboVentilator />
+          </group>
+        </StaticObject>
+      </OrbitalRing>
     </>
   )
 }
